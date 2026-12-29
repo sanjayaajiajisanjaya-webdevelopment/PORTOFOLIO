@@ -362,12 +362,13 @@ window.PORTFOLIO_DATA = {
   },
 
   supabase: {
-    enabled: false,
-    url: "sb_publishable_eInwpZeqnoop62PwWI0zZw_YcwhIKy_",
-    anonKey: "https://gxmwrbpxiggdnlfmoees.supabase.co/rest/v1/",
+    enabled: true,
+    url: "https://gxmwrbpxiggdnlfmoees.supabase.co/rest/v1/",
+    anonKey: "sb_publishable_eInwpZeqnoop62PwWI0zZw_YcwhIKy_",
     table: "portfolio_comments",
   },
 
+   https://gxmwrbpxiggdnlfmoees.supabase.co/rest/v1/
   starterComments: [],
 
   /* ------------------------------------------------------------------------

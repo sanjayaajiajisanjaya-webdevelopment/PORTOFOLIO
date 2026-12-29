@@ -368,41 +368,7 @@ window.PORTFOLIO_DATA = {
     table: "portfolio_comments",
   },
 
-  starterComments: [
-    {
-      id: "seed-1",
-      name: "Guru TIK / KKA",
-      role: "Motivator",
-      emoji: "🧑‍🏫",
-      rating: 5,
-      message: "Keren banget hasil rasa penasarannya! Terus belajar, bereksperimen, dan jangan pernah takut mencoba hal baru ya!",
-      likes: 7,
-      createdAt: "2026-12-20T09:00:00Z",
-      isSeed: true,
-    },
-    {
-      id: "seed-2",
-      name: "Teman XII Al-Biruni",
-      role: "Kelas",
-      emoji: "💙",
-      rating: 5,
-      message: "Seru banget webnya kayak main game! Kucing Mochinya gemes, sukses terus buat kita semua!",
-      likes: 5,
-      createdAt: "2026-12-21T14:20:00Z",
-      isSeed: true,
-    },
-    {
-      id: "seed-3",
-      name: "Pengunjung Pulau",
-      role: "Visitor",
-      emoji: "🌟",
-      rating: 5,
-      message: "Mini-game Flip & Match sama teka-tekinya bikin betah. Musiknya juga enak banget buat santai!",
-      likes: 4,
-      createdAt: "2026-12-22T18:45:00Z",
-      isSeed: true,
-    },
-  ],
+  starterComments: [],
 
   /* ------------------------------------------------------------------------
      9. KONFIGURASI LENCANA / ACHIEVEMENTS

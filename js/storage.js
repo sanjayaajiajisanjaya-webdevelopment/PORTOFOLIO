@@ -68,7 +68,12 @@
     };
     if (merged.appearance && "playerName" in merged.appearance) delete merged.appearance.playerName;
     if (!Array.isArray(merged.localComments)) {
-      merged.localComments = Array.isArray(data.starterComments) ? data.starterComments.map((c) => ({ ...c })) : [];
+      merged.localComments = [];
+    } else {
+      // Remove any old template/seed comments cached in localStorage
+      merged.localComments = merged.localComments.filter(
+        (c) => c && !c.isSeed && !String(c.id || "").startsWith("seed-")
+      );
     }
     if (!Array.isArray(merged.localPhotos)) merged.localPhotos = [];
     if (!Array.isArray(merged.metNpcs)) merged.metNpcs = [];

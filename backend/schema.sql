@@ -52,8 +52,3 @@ INSERT IGNORE INTO `portfolio_stats` (`stat_key`, `stat_value`) VALUES
 INSERT IGNORE INTO `project_likes` (`project_id`, `likes`) VALUES
   ('cahaya', 0),
   ('smastic', 0);
-
-INSERT INTO `portfolio_comments` (`name`, `role`, `emoji`, `rating`, `message`, `likes`)
-SELECT 'Guru TIK / KKA', 'Motivator', 'G', 5,
-       'Keren banget hasil rasa penasarannya! Terus belajar, bereksperimen, dan jangan pernah takut mencoba hal baru.', 7
-WHERE NOT EXISTS (SELECT 1 FROM `portfolio_comments` LIMIT 1);

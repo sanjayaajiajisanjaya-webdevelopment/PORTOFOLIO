@@ -1,0 +1,17 @@
+============================================================
+  FOLDER SCREENSHOT PROYEK - AJI SANJAYA S.kom
+============================================================
+
+Taruh screenshot asli proyekmu di sini:
+- assets/projects/cahaya-abadi.png
+- assets/projects/smastic-v2.png
+
+Lalu buka `config/portfolio-data.js`, cari bagian `projects`,
+dan isi properti:
+  screenshot: "assets/projects/cahaya-abadi.png",
+  liveUrl: "https://alamat-web-kamu.vercel.app",
+  repoUrl: "https://github.com/username/repo",
+
+Kalau dikosongkan (""), website otomatis menampilkan ilustrasi
+mockup UI yang rapi sehingga tidak akan terlihat kosong/rusak.
+============================================================

@@ -1,0 +1,307 @@
+rules_version = '2';
+
+// ============================================================================
+// Assumed Data Model (web1 — Interactive Public Portfolio)
+// ============================================================================
+//
+// NOTE: This portfolio currently allows unauthenticated public access to the
+// four collections below by explicit design. Every other path is denied.
+// Because there is no Firebase Auth / App Check requirement yet, these rules
+// enforce strict schemas, types, bounds, immutability, and +1-only deltas,
+// but they CANNOT prevent automated replay/spam or cross-session spoofing on
+// their own. See recommendations at the bottom of the deployment notes.
+//
+// Collection: portfolio_comments
+// Document ID: [A-Za-z0-9_-]{1,128} (e.g., Firestore auto-generated ID)
+// Fields (ALL required, NO extraneous fields allowed):
+//   - name: string (required, 1..40 chars, non-blank after trim, immutable)
+//   - role: string (required, 1..24 chars, non-blank after trim, immutable)
+//   - emoji: string (required, 1..16 chars, non-blank after trim, immutable)
+//   - rating: int (required, 1..5, immutable)
+//   - message: string (required, 2..320 chars, non-blank after trim, immutable)
+//   - likes: int (required, must be 0 on create, >= 0, +1 only on update)
+//   - createdAt: timestamp (preferred, serverTimestamp()) OR ISO-8601 string
+//                (required, within [-5m, +1m] of request.time on create for
+//                 timestamp values; format-validated 19..35 chars for ISO
+//                 strings; immutable on update)
+// Queries: public read (supports orderBy('createdAt', 'desc').limit(N))
+//
+// Collection: portfolio_stats
+// Document ID: ONLY 'total_visits' or 'site_likes'
+// Fields (ALL required, NO extraneous fields allowed):
+//   - value: int (required, must be 1 on create, >= 0, +1 only on update)
+// Queries: getDoc(doc(db, 'portfolio_stats', key)) or
+//          where(documentId(), 'in', ['total_visits', 'site_likes'])
+//
+// Collection: portfolio_presence
+// Document ID: [A-Za-z0-9_-]{6,64} (ephemeral client session ID)
+// Fields (ALL required, NO extraneous fields allowed):
+//   - displayName: string (required, 1..40 chars, non-blank after trim)
+//   - lastSeen: timestamp OR int Unix ms (required, within [-5m, +1m] of
+//               request.time on both create and update)
+// Queries: public read (supports where('lastSeen', '>=', cutoff))
+// NOTE: Contains NO PII (no email/phone/address). Expiration is client-side.
+//
+// Collection: project_likes
+// Document ID: ONLY 'cahaya' or 'smastic'
+//              (update isAllowedProjectId() when adding projects to
+//               config/portfolio-data.js)
+// Fields (ALL required, NO extraneous fields allowed):
+//   - likes: int (required, must be 1 on create, >= 0, +1 only on update)
+// Queries: getDoc(doc(db, 'project_likes', projectId)) or
+//          where(documentId(), 'in', ['cahaya', 'smastic'])
+//
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ========================================================================
+    // Standard Auth & Schema Helper Functions
+    // ========================================================================
+
+    // Auth helpers (reserved for future Firebase Auth / Anonymous Auth hardening)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+             (isAuthenticated() && request.resource.data.uid == request.auth.uid);
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+             request.resource.data.uid == resource.data.uid;
+    }
+
+    // Strict schema checks (exact key set — prevents omission and pollution)
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function hasExactFields(data, fields) {
+      return hasRequiredFields(data, fields) && hasOnlyAllowedFields(data, fields);
+    }
+
+    // Ensure specified fields were not modified on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // String length & non-blank validation (protects against 1MB DoS & spaces)
+    function validStringLength(data, field, minLen, maxLen) {
+      return data[field] is string &&
+             data[field].size() <= maxLen &&
+             data[field].trim().size() >= minLen;
+    }
+
+    // Validate ISO-8601 date-time string format (YYYY-MM-DDTHH:MM:SS[...Z])
+    // NOTE: Regex checks format only, NOT calendar day validity (e.g. Feb 31).
+    // Prefer Firestore `timestamp` with serverTimestamp() wherever possible.
+    function isValidIsoDateString(value) {
+      return value is string &&
+             value.size() >= 19 &&
+             value.size() <= 35 &&
+             value.matches('^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{1,9})?(Z|[+-]([01]\\d|2[0-3]):[0-5]\\d)$');
+    }
+
+    // Validate Firestore timestamp is near request.time ([-5m, +1m])
+    function isRecentTimestamp(value) {
+      return value is timestamp &&
+             value >= request.time - duration.value(5, 'm') &&
+             value <= request.time + duration.value(1, 'm');
+    }
+
+    // Validate Unix epoch milliseconds int is near request.time ([-5m, +1m])
+    function isRecentMillis(value) {
+      return value is int &&
+             value >= request.time.toMillis() - 300000 &&
+             value <= request.time.toMillis() + 60000;
+    }
+
+    // Accept either a Firestore timestamp or a valid ISO-8601 string (schema check)
+    function isTimestampOrIsoString(value) {
+      return value is timestamp || isValidIsoDateString(value);
+    }
+
+    // Accept either a recent Firestore timestamp or a valid ISO-8601 string (create check)
+    function isRecentTimestampOrIsoString(value) {
+      return isRecentTimestamp(value) || isValidIsoDateString(value);
+    }
+
+    // Accept either a recent Firestore timestamp or a recent epoch ms integer
+    function isRecentTimestampOrMillis(value) {
+      return isRecentTimestamp(value) || isRecentMillis(value);
+    }
+
+    // Safe document ID helpers
+    function isValidCommentId(commentId) {
+      return commentId is string &&
+             commentId.size() >= 1 &&
+             commentId.size() <= 128 &&
+             commentId.matches('^[A-Za-z0-9_-]{1,128}$');
+    }
+
+    function isValidSessionId(sessionId) {
+      return sessionId is string &&
+             sessionId.size() >= 6 &&
+             sessionId.size() <= 64 &&
+             sessionId.matches('^[A-Za-z0-9_-]{6,64}$');
+    }
+
+    function isAllowedStatKey(statKey) {
+      return statKey in ['total_visits', 'site_likes'];
+    }
+
+    function isAllowedProjectId(projectId) {
+      return projectId in ['cahaya', 'smastic'];
+    }
+
+    // ========================================================================
+    // Domain Validators (called in BOTH create and update rules)
+    // ========================================================================
+
+    function isValidComment(data) {
+      return hasExactFields(data, [
+               'name', 'role', 'emoji', 'rating', 'message', 'likes', 'createdAt'
+             ]) &&
+             validStringLength(data, 'name', 1, 40) &&
+             validStringLength(data, 'role', 1, 24) &&
+             validStringLength(data, 'emoji', 1, 16) &&
+             data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+             validStringLength(data, 'message', 2, 320) &&
+             data.likes is int && data.likes >= 0 &&
+             isTimestampOrIsoString(data.createdAt);
+    }
+
+    function isValidStat(data) {
+      return hasExactFields(data, ['value']) &&
+             data.value is int &&
+             data.value >= 0;
+    }
+
+    function isValidPresence(data) {
+      return hasExactFields(data, ['displayName', 'lastSeen']) &&
+             validStringLength(data, 'displayName', 1, 40) &&
+             isRecentTimestampOrMillis(data.lastSeen);
+    }
+
+    function isValidProjectLikes(data) {
+      return hasExactFields(data, ['likes']) &&
+             data.likes is int &&
+             data.likes >= 0;
+    }
+
+    // Atomic single-field +1 increment helper (blocks decreases, jumps, and tampering)
+    function isExactIncrementByOne(field) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([field]) &&
+             request.resource.data[field] is int &&
+             resource.data[field] is int &&
+             request.resource.data[field] == resource.data[field] + 1;
+    }
+
+    // ========================================================================
+    // 1. Public Guestbook Comments
+    // ========================================================================
+    match /portfolio_comments/{commentId} {
+      // Explicit public read (supports collection listing ordered by createdAt)
+      allow read: if true;
+
+      // Validated public create; likes must start at 0, createdAt must be recent/valid
+      allow create: if isValidCommentId(commentId) &&
+                       isValidComment(request.resource.data) &&
+                       request.resource.data.likes == 0 &&
+                       isRecentTimestampOrIsoString(request.resource.data.createdAt);
+
+      // Update ONLY allows incrementing `likes` by exactly +1.
+      // All other fields (name, role, emoji, rating, message, createdAt) are immutable.
+      allow update: if isValidComment(request.resource.data) &&
+                       areImmutableFieldsUnchanged([
+                         'name', 'role', 'emoji', 'rating', 'message', 'createdAt'
+                       ]) &&
+                       isExactIncrementByOne('likes');
+
+      // No public delete
+      allow delete: if false;
+    }
+
+    // ========================================================================
+    // 2. Site Counters ('total_visits' & 'site_likes' ONLY)
+    // ========================================================================
+    match /portfolio_stats/{statKey} {
+      // Public read limited to allowlisted keys.
+      // Use getDoc() or where(documentId(), 'in', ['total_visits', 'site_likes']).
+      allow read: if isAllowedStatKey(statKey);
+
+      // Create allowed only when the doc does not exist, initialized to exactly 1
+      allow create: if isAllowedStatKey(statKey) &&
+                       isValidStat(request.resource.data) &&
+                       request.resource.data.value == 1;
+
+      // Update ONLY allows incrementing `value` by exactly +1
+      allow update: if isAllowedStatKey(statKey) &&
+                       isValidStat(request.resource.data) &&
+                       isExactIncrementByOne('value');
+
+      // No public delete
+      allow delete: if false;
+    }
+
+    // ========================================================================
+    // 3. Ephemeral Online Visitor Presence
+    // ========================================================================
+    match /portfolio_presence/{sessionId} {
+      // Public read to count active visitors (e.g., where('lastSeen', '>=', cutoff)).
+      // Contains no PII — only displayName and lastSeen.
+      allow read: if true;
+
+      // Validated create & heartbeat update (sessionId pattern + fresh lastSeen)
+      allow create: if isValidSessionId(sessionId) &&
+                       isValidPresence(request.resource.data);
+
+      allow update: if isValidSessionId(sessionId) &&
+                       isValidPresence(request.resource.data);
+
+      // No public delete (clients expire stale records locally by lastSeen)
+      allow delete: if false;
+    }
+
+    // ========================================================================
+    // 4. Per-Project Likes ('cahaya' & 'smastic' ONLY)
+    // ========================================================================
+    match /project_likes/{projectId} {
+      // Public read limited to allowlisted project IDs.
+      // Use getDoc() or where(documentId(), 'in', ['cahaya', 'smastic']).
+      allow read: if isAllowedProjectId(projectId);
+
+      // Create allowed only when the doc does not exist, initialized to exactly 1
+      allow create: if isAllowedProjectId(projectId) &&
+                       isValidProjectLikes(request.resource.data) &&
+                       request.resource.data.likes == 1;
+
+      // Update ONLY allows incrementing `likes` by exactly +1
+      allow update: if isAllowedProjectId(projectId) &&
+                       isValidProjectLikes(request.resource.data) &&
+                       isExactIncrementByOne('likes');
+
+      // No public delete
+      allow delete: if false;
+    }
+
+    // ========================================================================
+    // Default Deny Everything Else
+    // ========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

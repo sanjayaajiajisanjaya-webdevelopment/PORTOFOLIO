@@ -1,0 +1,36 @@
+============================================================
+  FOLDER MUSIK PORTOFOLIO - AJI SANJAYA S.kom
+============================================================
+
+Cara menambahkan lagu favorit kamu sendiri:
+
+1. Siapkan file musik berformat .mp3 (atau .ogg / .wav / .m4a).
+2. Copy / taruh file musik tersebut di dalam folder ini:
+   assets/music/
+
+   Contoh:
+   assets/music/lagu-favorit-1.mp3
+   assets/music/lofi-santai.mp3
+
+3. Buka file "music-config.js" (di folder utama web ini)
+   menggunakan VS Code atau Notepad.
+
+4. Di dalam daftar "PLAYLIST_MUSIK", tambahkan baris baru seperti ini:
+
+   {
+     title: "Judul Lagu Kamu",
+     artist: "Nama Penyanyi / Band",
+     src: "assets/music/lagu-favorit-1.mp3",
+     accent: "#72efdd",
+     note: "Lagu favoritku saat ngoding!"
+   },
+
+5. Simpan file music-config.js, lalu refresh halaman website (F5).
+   Lagu kamu akan langsung muncul dan bisa diputar di Jukebox & HUD!
+
+Tips:
+- Hindari spasi atau simbol aneh di nama file (pakai tanda strip "-").
+- Kamu juga bisa memakai URL langsung file audio (.mp3), bukan link YouTube biasa.
+- Kalau "src" dikosongkan (""), pemutar akan otomatis memakai musik
+  bawaan bergaya game (chiptune/lo-fi) yang dibuat oleh kode JavaScript.
+============================================================

@@ -363,7 +363,7 @@ window.PORTFOLIO_DATA = {
 
   supabase: {
     enabled: true,
-    url: "https://gxmwrbpxiggdnlfmoees.supabase.co",
+    url: "sb_publishable_eInwpZeqnoop62PwWI0zZw_YcwhIKy_",
     anonKey: "https://gxmwrbpxiggdnlfmoees.supabase.co/rest/v1/",
     table: "portfolio_comments",
   },

@@ -355,9 +355,9 @@ window.PORTFOLIO_DATA = {
   },
 
   firebase: {
-    enabled: false, // Ubah ke true setelah mengisi projectId & apiKey Firebase kamu
-    projectId: "",  // contoh: "portofolio-aji"
-    apiKey: "",     // Web API Key dari Firebase Console -> Project Settings
+    enabled: true, // Ubah ke true setelah mengisi projectId & apiKey Firebase kamu
+    projectId: "portofolio-38126",  // contoh: "portofolio-aji"
+    apiKey: "AIzaSyDgOl46X95m4Y3LfBu7VgBljeaRspwFObM",     // Web API Key dari Firebase Console -> Project Settings
     databaseId: "(default)",
   },
 

@@ -20,16 +20,6 @@ window.MUSIC_SETTINGS = {
 
 window.PLAYLIST_MUSIK = [
   {
-    title: "LAGU 1",
-    artist: "my favourite · romance",
-    src: "assets/music/Rihanna - Kiss It Better (Explicit).mp3",
-    coverImage: "",
-    synthPreset: "starlight",
-    accent: "#38bdf8",
-    icon: "AUDIO",
-    note: "Musik favoritku saat santai & menjelajah web.",
-  },
-  {
     title: "Catnap & Coffee",
     artist: "BGM Bawaan · Cozy Rhodes",
     src: "",

@@ -368,7 +368,6 @@ window.PORTFOLIO_DATA = {
     table: "portfolio_comments",
   },
 
-   https://gxmwrbpxiggdnlfmoees.supabase.co/rest/v1/
   starterComments: [],
 
   /* ------------------------------------------------------------------------

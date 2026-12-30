@@ -54,11 +54,8 @@
 
   const themeToggleBtn = document.getElementById("themeToggleBtn");
   const paletteBtn = document.getElementById("paletteBtn");
+  const mapPreviewBtn = document.getElementById("mapPreviewBtn");
   const langToggleBtn = document.getElementById("langToggleBtn");
-  const statOnline = document.getElementById("statOnline");
-  const statVisits = document.getElementById("statVisits");
-  const statSiteLikes = document.getElementById("statSiteLikes");
-  const likeSiteBtn = document.getElementById("likeSiteBtn");
   const sfxToggleBtn = document.getElementById("sfxToggleBtn");
   const achBtn = document.getElementById("achBtn");
   const customizeBtn = document.getElementById("customizeBtn");
@@ -128,10 +125,14 @@
     { id: "catpark", label: "CAT SANCTUARY", prompt: "Taman Kucing Mochi", x: 960, y: 1460, w: 176, h: 116, doorX: 960, doorY: 1542, color: "#fb7185" },
     { id: "coffee", label: "KEDAI KOPI", prompt: "Ruang Santai & Inspirasi", x: 2040, y: 1460, w: 172, h: 116, doorX: 2040, doorY: 1542, color: "#d97706" },
 
-    // Row 5 — South
-    { id: "cahaya", label: "CV. CAHAYA", prompt: "Proyek CV. Cahaya Abadi", x: 520, y: 1710, w: 188, h: 126, doorX: 520, doorY: 1796, color: "#3b82f6" },
-    { id: "arcade", label: "ARCADE GAME", prompt: "Main Teka-Teki & Game", x: 1500, y: 1760, w: 182, h: 118, doorX: 1500, doorY: 1842, color: "#f59e0b" },
-    { id: "smastic", label: "SMASTIC V2", prompt: "Proyek SMASTIC V2", x: 2480, y: 1710, w: 192, h: 132, doorX: 2480, doorY: 1800, color: "#72efdd" },
+    // Row 5 — South (plus Mosque & Library!)
+    { id: "cahaya", label: "CV. CAHAYA", prompt: "Proyek CV. Cahaya Abadi", x: 520, y: 1710, w: 192, h: 128, doorX: 520, doorY: 1796, color: "#3b82f6" },
+    { id: "arcade", label: "ARCADE GAME", prompt: "Main Teka-Teki & Game", x: 1500, y: 1760, w: 186, h: 120, doorX: 1500, doorY: 1844, color: "#f59e0b" },
+    { id: "smastic", label: "SMASTIC V2", prompt: "Proyek SMASTIC V2", x: 2480, y: 1710, w: 196, h: 134, doorX: 2480, doorY: 1802, color: "#72efdd" },
+
+    // Extra Architectural Highlights (North-Center Flanks)
+    { id: "mosque", label: "MUSHOLLA", prompt: "Ruang Refleksi & Doa", x: 1020, y: 310, w: 174, h: 126, doorX: 1020, doorY: 398, color: "#10b981" },
+    { id: "library", label: "PERPUSTAKAAN", prompt: "Arsip & Kutipan", x: 1980, y: 310, w: 174, h: 122, doorX: 1980, doorY: 398, color: "#f59e0b" },
   ];
 
   // Guestbook notice board right at the grand central plaza!
@@ -178,8 +179,8 @@
   ];
 
   const groups = {
-    jahizM: { list: eteriousRaw.filter((m) => m.cls === "XII Al-Jahiz" && m.gender === "M"), x0: 780, y0: 325, cols: 5, dx: 92, dy: 78 },
-    jahizF: { list: eteriousRaw.filter((m) => m.cls === "XII Al-Jahiz" && m.gender === "F"), x0: 1840, y0: 315, cols: 5, dx: 92, dy: 66 },
+    jahizM: { list: eteriousRaw.filter((m) => m.cls === "XII Al-Jahiz" && m.gender === "M"), x0: 660, y0: 475, cols: 5, dx: 64, dy: 58 },
+    jahizF: { list: eteriousRaw.filter((m) => m.cls === "XII Al-Jahiz" && m.gender === "F"), x0: 2020, y0: 475, cols: 5, dx: 64, dy: 56 },
     biruniM: { list: eteriousRaw.filter((m) => m.cls === "XII Al-Biruni" && m.gender === "M"), x0: 520, y0: 1265, cols: 5, dx: 82, dy: 62 },
     biruniF: { list: eteriousRaw.filter((m) => m.cls === "XII Al-Biruni" && m.gender === "F"), x0: 2140, y0: 1265, cols: 4, dx: 94, dy: 70 },
   };
@@ -553,7 +554,7 @@
 
   /* ===================== AUDIO HUD SYNC ===================== */
   audio.onChange((st) => {
-    miniTrackTitle.textContent = st.track.title;
+    miniTrackTitle.textContent = (st.track && st.track.title) || "Epidemic Sound";
     miniDiscIcon.innerHTML = ic("music", 14);
     miniDiscBtn.classList.toggle("spinning", st.isPlaying);
     miniPlayBtn.innerHTML = st.isPlaying ? ic("pause", 13) : ic("play", 13);
@@ -568,28 +569,10 @@
   miniNextBtn.addEventListener("click", () => audio.next());
   themeToggleBtn.addEventListener("click", cycleTheme);
   if (paletteBtn) paletteBtn.addEventListener("click", () => ui.openModal("palette"));
+  if (mapPreviewBtn) mapPreviewBtn.addEventListener("click", () => ui.openModal("map"));
+  if (minimapCanvas) minimapCanvas.addEventListener("click", () => ui.openModal("map"));
 
-  // Live Visitor Stats (Online / Total Visits / Like Website)
-  store.onStats((st) => {
-    if (statOnline) statOnline.textContent = st.online;
-    if (statVisits) statVisits.textContent = st.totalVisits;
-    if (statSiteLikes) statSiteLikes.textContent = st.siteLikes;
-    if (likeSiteBtn) likeSiteBtn.classList.toggle("liked", st.hasLikedSite);
-  });
-
-  if (likeSiteBtn) {
-    likeSiteBtn.addEventListener("click", async () => {
-      const res = await store.likeWebsite();
-      if (res.ok) {
-        audio.playFanfare();
-        spawnBurst(player.x, player.y - 24, "#fb7185", 16, "♥");
-        ui.showToast("Terima kasih sudah menyukai website ini.", "pink");
-      } else {
-        ui.showToast("Kamu sudah menyukai website ini.", "gold");
-      }
-    });
-  }
-
+  // Silent background visit & presence registration (displayed ONLY inside Buku Tamu!)
   store.registerVisit();
   setInterval(() => {
     if (!document.hidden) store.sendHeartbeat();
@@ -1111,16 +1094,33 @@
 
     drawPond();
 
-    // Grand Central Plaza
-    ctx.fillStyle = "#d9c2a3";
-    ctx.beginPath(); ctx.arc(1500, 1050, 148, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#b59672"; ctx.lineWidth = 7; ctx.stroke();
-    ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
-    ctx.beginPath(); ctx.arc(1500, 1050, 48, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#1e293b";
-    ctx.font = 'bold 12px "Press Start 2P", monospace';
-    ctx.textAlign = "center";
-    ctx.fillText("AJI", 1500, 1055);
+    // Grand Central Plaza with Animated Sparkling Fountain
+    ctx.fillStyle = "#c9b294";
+    ctx.beginPath(); ctx.arc(1500, 1050, 162, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#e0cdb3";
+    ctx.beginPath(); ctx.arc(1500, 1050, 146, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#a38764"; ctx.lineWidth = 4; ctx.stroke();
+
+    // Inner plaza decorative ring
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.35)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(1500, 1050, 104, 0, Math.PI * 2); ctx.stroke();
+
+    // Central Stone Fountain
+    ctx.fillStyle = "#64748b";
+    ctx.beginPath(); ctx.arc(1500, 1050, 44, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#0ea5e9";
+    ctx.beginPath(); ctx.arc(1500, 1050, 36, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#7dd3fc";
+    const rip = (Math.sin(time * 3.8) + 1) * 0.5;
+    ctx.beginPath(); ctx.arc(1500, 1050, 14 + rip * 18, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(255,255,255,${(0.65 - rip * 0.45).toFixed(2)})`; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = "#cbd5e1";
+    ctx.beginPath(); ctx.arc(1500, 1050, 11, 0, Math.PI * 2); ctx.fill();
+    // Sparkling water jets
+    ctx.fillStyle = "rgba(224, 242, 254, 0.9)";
+    ctx.beginPath(); ctx.arc(1500, 1040 - Math.sin(time * 6) * 4, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(1490 - rip * 5, 1044 + rip * 4, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(1510 + rip * 5, 1044 + rip * 4, 2.5, 0, Math.PI * 2); ctx.fill();
 
     if (walkTarget) {
       const r = 10 + Math.sin(time * 9) * 3;
@@ -1444,6 +1444,28 @@
       for (let ax = -70; ax < 64; ax += 26) ctx.fillRect(ax, -24, 13, 12);
       ctx.fillStyle = "#fde68a"; ctx.fillRect(-54, 4, 30, 22); ctx.fillRect(24, 4, 30, 22);
       ctx.fillStyle = "#451a03"; ctx.fillRect(-15, 14, 30, 34);
+    } else if (lm.id === "mosque") {
+      // Serene Musholla / Mosque Architecture
+      ctx.fillStyle = "#f1f5f9"; rr(ctx, -74, -18, 148, 68, 8); ctx.fill();
+      ctx.fillStyle = "#e2e8f0"; ctx.fillRect(-78, -86, 20, 74);
+      ctx.fillStyle = "#10b981"; ctx.beginPath(); ctx.moveTo(-68, -108); ctx.lineTo(-82, -84); ctx.lineTo(-54, -84); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#059669"; ctx.beginPath(); ctx.arc(4, -20, 44, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#34d399"; ctx.beginPath(); ctx.arc(-6, -34, 18, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#fcd34d"; ctx.fillRect(2, -78, 4, 16);
+      ctx.beginPath(); ctx.arc(4, -82, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#064e3b"; rr(ctx, -14, 10, 36, 40, [18, 18, 0, 0]); ctx.fill();
+      ctx.fillStyle = "#fde68a";
+      rr(ctx, -50, 8, 22, 26, [11, 11, 0, 0]); ctx.fill();
+      rr(ctx, 36, 8, 22, 26, [11, 11, 0, 0]); ctx.fill();
+    } else if (lm.id === "library") {
+      // Classic Brick & Skylight Library
+      ctx.fillStyle = "#fef3c7"; rr(ctx, -76, -24, 152, 74, 8); ctx.fill();
+      ctx.fillStyle = "#b45309"; ctx.beginPath(); ctx.moveTo(0, -76); ctx.lineTo(-86, -20); ctx.lineTo(86, -20); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#7dd3fc"; ctx.fillRect(-24, -46, 48, 16);
+      ctx.fillStyle = "#fff8ea";
+      ctx.fillRect(-62, -16, 10, 62); ctx.fillRect(-30, -16, 10, 62);
+      ctx.fillRect(20, -16, 10, 62); ctx.fillRect(52, -16, 10, 62);
+      ctx.fillStyle = "#78350f"; rr(ctx, -16, 12, 32, 38, [14, 14, 0, 0]); ctx.fill();
     }
 
     const labelText = isVisited ? `✓ ${lm.label}` : lm.label;
@@ -1531,54 +1553,105 @@
 
   function drawPlayer() {
     const app = store.state.appearance;
-    const bob = player.moving ? Math.abs(Math.sin(player.walkPhase)) * 4 : Math.sin(time * 3) * 1.2;
-    const legSwing = player.moving ? Math.sin(player.walkPhase) * 5 : 0;
+    const sprinting = keys.has("ShiftLeft") || keys.has("ShiftRight");
+    const bob = player.moving ? Math.abs(Math.sin(player.walkPhase)) * 4.5 : Math.sin(time * 3) * 1.4;
+    const legSwing = player.moving ? Math.sin(player.walkPhase) * 6 : 0;
+    const armSwing = player.moving ? -Math.sin(player.walkPhase) * 5 : Math.sin(time * 2) * 1;
+    const blinking = Math.sin(time * 0.9) > 0.97;
 
     ctx.save(); ctx.translate(player.x, player.y);
-    ctx.fillStyle = "rgba(0,0,0,0.34)"; ctx.beginPath(); ctx.ellipse(0, 14, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
+    // Soft ground halo + shadow
+    if (player.moving) {
+      ctx.strokeStyle = sprinting ? "rgba(56,189,248,0.55)" : "rgba(255,255,255,0.25)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, 14, 20 + Math.sin(time * 8) * 2, 9, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(0,0,0,0.34)"; ctx.beginPath(); ctx.ellipse(0, 14, 16, 7.5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.translate(0, -bob);
 
-    ctx.fillStyle = "#1e293b"; ctx.fillRect(-8, 2 + legSwing * 0.4, 6, 11); ctx.fillRect(2, 2 - legSwing * 0.4, 6, 11);
-    ctx.fillStyle = "#fff8ea"; ctx.fillRect(-9, 10 + legSwing * 0.4, 8, 4); ctx.fillRect(1, 10 - legSwing * 0.4, 8, 4);
+    // Legs & sneakers
+    ctx.fillStyle = "#0f172a";
+    rr(ctx, -8.5, 2 + legSwing * 0.45, 6.5, 11, 2.5); ctx.fill();
+    rr(ctx, 2, 2 - legSwing * 0.45, 6.5, 11, 2.5); ctx.fill();
+    ctx.fillStyle = "#f8fafc";
+    rr(ctx, -9.5, 10 + legSwing * 0.45, 8.5, 4.5, 2); ctx.fill();
+    rr(ctx, 1, 10 - legSwing * 0.45, 8.5, 4.5, 2); ctx.fill();
 
-    ctx.fillStyle = app.hoodieColor || "#3b82f6"; rr(ctx, -12, -16, 24, 21, 5); ctx.fill();
-    ctx.fillStyle = "#fff8ea"; ctx.fillRect(-4, -15, 8, 17);
-    ctx.fillStyle = "#ffd166"; ctx.fillRect(6, -11, 3, 3);
+    // Arms (animated swing)
+    ctx.fillStyle = app.hoodieDark || "#2563eb";
+    rr(ctx, -16, -13 + armSwing * 0.4, 5, 15, 2.5); ctx.fill();
+    rr(ctx, 11, -13 - armSwing * 0.4, 5, 15, 2.5); ctx.fill();
+    ctx.fillStyle = "#f7c8a0";
+    ctx.beginPath(); ctx.arc(-13.5, 3 + armSwing * 0.4, 2.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(13.5, 3 - armSwing * 0.4, 2.6, 0, Math.PI * 2); ctx.fill();
 
-    ctx.fillStyle = "#f7c8a0"; rr(ctx, -11, -36, 22, 21, 6); ctx.fill();
-    ctx.fillStyle = "#231942"; rr(ctx, -12, -40, 24, 11, [7, 7, 2, 2]); ctx.fill();
-    if (player.facing !== "down") ctx.fillRect(-11, -32, 22, 10);
+    // Layered Hoodie torso + drawstrings + pocket
+    ctx.fillStyle = app.hoodieColor || "#3b82f6";
+    rr(ctx, -12.5, -17, 25, 22, 6); ctx.fill();
+    ctx.fillStyle = "#f8fafc"; ctx.fillRect(-3.5, -16, 7, 18);
+    // Hoodie drawstrings
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.fillRect(-5.5, -16, 1.5, 8); ctx.fillRect(4, -16, 1.5, 8);
+    // Subtle chest emblem
+    ctx.fillStyle = "#fcd34d"; ctx.beginPath(); ctx.arc(7.5, -10, 2, 0, Math.PI * 2); ctx.fill();
+
+    // Head with soft cheek blush
+    ctx.fillStyle = "#f7c8a0"; rr(ctx, -11.5, -38, 23, 22, 7.5); ctx.fill();
+    // Hair volume
+    ctx.fillStyle = "#1e1b4b"; rr(ctx, -12.5, -42, 25, 12, [8, 8, 3, 3]); ctx.fill();
+    ctx.fillStyle = "#312e81"; ctx.fillRect(-7, -40, 8, 3); // subtle hair sheen
+    if (player.facing !== "down") ctx.fillRect(-11.5, -33, 23, 10);
 
     // Accessories
     if (app.accessory === "cap") {
-      ctx.fillStyle = "#e07a5f"; rr(ctx, -13, -43, 26, 9, 4); ctx.fill();
-      ctx.fillRect(2, -37, 15, 4);
+      ctx.fillStyle = "#e07a5f"; rr(ctx, -13.5, -45, 27, 9.5, 4); ctx.fill();
+      ctx.fillRect(2, -39, 16, 4);
     } else if (app.accessory === "headphone") {
-      ctx.fillStyle = "#72efdd";
-      ctx.fillRect(-14, -30, 4, 11); ctx.fillRect(10, -30, 4, 11); ctx.fillRect(-12, -42, 24, 4);
+      ctx.fillStyle = "#38bdf8";
+      rr(ctx, -15, -32, 4.5, 12, 2); ctx.fill();
+      rr(ctx, 10.5, -32, 4.5, 12, 2); ctx.fill();
+      ctx.fillRect(-12, -44, 24, 4);
     } else if (app.accessory === "crown") {
-      ctx.fillStyle = "#ffd166";
-      ctx.fillRect(-9, -46, 18, 6);
-      ctx.fillRect(-9, -51, 4, 6); ctx.fillRect(-2, -52, 4, 7); ctx.fillRect(5, -51, 4, 6);
+      ctx.fillStyle = "#fcd34d";
+      ctx.fillRect(-9.5, -48, 19, 6);
+      ctx.fillRect(-9.5, -53, 4, 6); ctx.fillRect(-2, -54, 4, 7); ctx.fillRect(5.5, -53, 4, 6);
     }
 
     if (player.facing !== "up") {
-      const lx = player.facing === "right" ? 2 : player.facing === "left" ? -2 : 0;
-      ctx.fillStyle = "#1d243b"; ctx.fillRect(-6 + lx, -26, 3, 4); ctx.fillRect(3 + lx, -26, 3, 4);
-      if (app.accessory === "glasses") {
-        ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 1.5;
-        ctx.strokeRect(-8 + lx, -27, 7, 6); ctx.strokeRect(1 + lx, -27, 7, 6);
+      const lx = player.facing === "right" ? 2.2 : player.facing === "left" ? -2.2 : 0;
+      // Soft blush cheeks
+      ctx.fillStyle = "rgba(251,113,133,0.35)";
+      ctx.beginPath(); ctx.ellipse(-7 + lx, -22, 2.5, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(7 + lx, -22, 2.5, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Blinking expressive eyes
+      ctx.fillStyle = "#0f172a";
+      if (blinking) {
+        ctx.fillRect(-6.5 + lx, -25.5, 4, 1.5);
+        ctx.fillRect(2.5 + lx, -25.5, 4, 1.5);
+      } else {
+        rr(ctx, -6.2 + lx, -28, 3.2, 4.6, 1.2); ctx.fill();
+        rr(ctx, 3 + lx, -28, 3.2, 4.6, 1.2); ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(-5.6 + lx, -27.5, 1.3, 1.3);
+        ctx.fillRect(3.6 + lx, -27.5, 1.3, 1.3);
       }
-      ctx.fillStyle = "#c96a56"; ctx.fillRect(-2 + lx, -19, 4, 2);
+
+      if (app.accessory === "glasses") {
+        ctx.strokeStyle = "#fcd34d"; ctx.lineWidth = 1.5;
+        rr(ctx, -8.2 + lx, -29.2, 7.2, 6.6, 2); ctx.stroke();
+        rr(ctx, 1 + lx, -29.2, 7.2, 6.6, 2); ctx.stroke();
+      }
+      ctx.fillStyle = "#c96a56"; rr(ctx, -2 + lx, -20.5, 4, 1.8, 1); ctx.fill();
     }
 
     const pLabel = store.getPlayerName().toUpperCase();
-    ctx.font = 'bold 8px "Press Start 2P", monospace';
+    ctx.font = 'bold 8.5px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = "center";
-    const nameW = Math.max(48, ctx.measureText(pLabel).width + 16);
-    ctx.fillStyle = "rgba(15,21,38,0.84)"; rr(ctx, -nameW / 2, -65, nameW, 15, 5); ctx.fill();
-    ctx.strokeStyle = "rgba(255,209,102,0.7)"; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = "#fff8ea"; ctx.fillText(pLabel, 0, -54);
+    const nameW = Math.max(52, ctx.measureText(pLabel).width + 16);
+    ctx.fillStyle = "rgba(15,23,42,0.78)"; rr(ctx, -nameW / 2, -66, nameW, 16, 8); ctx.fill();
+    ctx.strokeStyle = "rgba(125,211,252,0.65)"; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = "#f8fafc"; ctx.fillText(pLabel, 0, -55);
     ctx.restore();
   }
 
@@ -1641,6 +1714,16 @@
   }
 
   /* ===================== BOOTSTRAP ===================== */
+  window.AjiWorldInfo = {
+    worldW: WORLD_W,
+    worldH: WORLD_H,
+    island: ISLAND,
+    pond,
+    getLandmarks: () => landmarks,
+    getPlayer: () => ({ x: player.x, y: player.y }),
+    getEterious: () => eteriousNpcs.map((e) => ({ x: e.x, y: e.y, gender: e.gender, met: store.state.metNpcs.includes(e.id) })),
+  };
+
   applyLang();
   updateThemeBtn();
   ui.updateHudAvatar();

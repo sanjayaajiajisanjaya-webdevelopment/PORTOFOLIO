@@ -13,9 +13,9 @@
    ========================================================================== */
 
 window.ETERIOUS_INFO = {
-  name: "ETERIOUS",
+  name: "ETERIOUS IX",
   school: "SMA Sains Tahfizh Islamic Center Siak",
-  tagline: "Satu angkatan, sejuta cerita, melangkah bersama menuju masa depan terbaik!",
+  tagline: "MEMBER OF ETERIOUS IX — satu angkatan, sejuta cerita, melangkah bersama menuju masa depan terbaik.",
 };
 
 (function () {

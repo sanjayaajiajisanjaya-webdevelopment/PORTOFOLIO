@@ -1,42 +1,20 @@
 /* ==========================================================================
-   PENGATURAN MUSIK PORTOFOLIO — AJI SANJAYA S.kom
+   PENGATURAN MUSIK — EPIDEMIC SOUND API
+   --------------------------------------------------------------------------
+   Pemutar musik menggunakan proxy serverless aman di: /api/epidemic
+   Pasang Environment Variable berikut di Vercel Project Settings:
+     - EPIDEMIC_SOUND_API_KEY   (API key resmi Epidemic Sound Partner)
+     - EPIDEMIC_SOUND_API_BASE  (opsional, default partner-content-api.epidemicsound.com/v0)
+   Jangan pernah menaruh API key rahasia langsung di file JavaScript publik!
    ========================================================================== */
 
 window.MUSIC_SETTINGS = {
-  // Volume awal pemutar musik (0.0 sampai 1.0)
+  endpoint: "/api/epidemic",
   defaultVolume: 0.45,
-
-  // Putar musik otomatis saat pengunjung menekan tombol START GAME?
   autoPlayOnStart: false,
-
-  // Ulangi daftar lagu secara otomatis
   loopPlaylist: true,
-
-  // OPSIONAL: Masukkan YouTube Data API v3 Key untuk pencarian lagu YouTube
-  // langsung di dalam Jukebox (wajib batasi HTTP Referrer ke domain Vercel kamu
-  // di Google Cloud Console agar kuota API aman dari penyalahgunaan!).
-  youtubeApiKey: "",
+  defaultQuery: "lofi chill",
 };
 
-window.PLAYLIST_MUSIK = [
-  {
-    title: "Catnap & Coffee",
-    artist: "BGM Bawaan · Cozy Rhodes",
-    src: "",
-    coverImage: "",
-    synthPreset: "catnap",
-    accent: "#fb7185",
-    icon: "BGM",
-    note: "Melodi hangat terinspirasi dari kucing & belajar web dev.",
-  },
-  {
-    title: "Al-Biruni Midnight Code",
-    artist: "BGM Bawaan · Arcade Chill",
-    src: "",
-    coverImage: "",
-    synthPreset: "midnight",
-    accent: "#34d399",
-    icon: "BGM",
-    note: "Nuansa retro chill untuk sesi ngoding larut malam.",
-  },
-];
+// Daftar lagu lokal opsional (kosong secara default; hasil pencarian berasal dari Epidemic Sound API)
+window.PLAYLIST_MUSIK = [];

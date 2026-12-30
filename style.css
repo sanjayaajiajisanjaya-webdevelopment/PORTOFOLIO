@@ -888,6 +888,44 @@ kbd {
 .quick-proj strong { display: block; margin-bottom: 4px; color: #bae6fd; }
 .quick-feat-line { color: var(--text-muted) !important; font-size: 12.5px !important; margin-top: 6px !important; }
 
+/* Buku Tamu Stats Row & Interactive Full Map Preview */
+.gb-stats-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px; margin-bottom: 12px;
+}
+.gb-stat-box {
+  padding: 10px 8px; border-radius: 14px; text-align: center;
+  background: var(--glass-card); border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.gb-stat-label { font-size: 10px; font-weight: 600; color: var(--text-muted); display: inline-flex; align-items: center; gap: 4px; }
+.gb-stat-box strong { font-family: var(--font-mono); font-size: 16px; color: #fff; }
+.gb-stat-box strong.online-num { color: #34d399; }
+.gb-like-site-card { cursor: pointer; color: inherit; transition: background 0.15s, border-color 0.15s; }
+.gb-like-site-card:hover { background: rgba(251, 113, 133, 0.18); border-color: rgba(251, 113, 133, 0.45); }
+.gb-like-site-card.liked { background: rgba(251, 113, 133, 0.22); border-color: #fb7185; }
+.gb-like-site-card.liked svg { fill: #fb7185; stroke: #fb7185; }
+
+.full-map-wrap {
+  width: 100%; border-radius: 18px; overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.2); background: #0a1628;
+  margin-bottom: 12px;
+}
+#fullMapCanvas { display: block; width: 100%; height: auto; }
+.map-warp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 7px; }
+.map-loc-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 11px; border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: var(--glass-card); color: #f1f5f9;
+  font-size: 11px; font-weight: 700; cursor: pointer; text-align: left;
+}
+.map-loc-chip:hover { background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.45); }
+.map-loc-chip.visited { border-color: rgba(52, 211, 153, 0.45); }
+.map-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+#minimapCanvas { cursor: pointer; }
+
 /* ======================== RESPONSIVE (TABLET & MOBILE) ======================== */
 @media (max-width: 1080px) {
   .hud-minimap-wrap, .key-hint-box { display: none; }
@@ -902,8 +940,16 @@ kbd {
 
   .title-card { padding: 28px 20px 22px; border-radius: 26px; }
   .hud-player { padding: 7px 10px; gap: 8px; }
-  .live-stats-bar { top: calc(72px + var(--safe-t)); padding: 4px 9px; font-size: 10px; gap: 6px; }
-  .yt-full-btn { display: none; }
+  .gb-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hud-right { max-width: calc(100vw - 16px); }
+  .hud-utils { flex-wrap: nowrap; overflow-x: auto; max-width: calc(100vw - 24px); scrollbar-width: none; padding-bottom: 2px; }
+  .hud-utils::-webkit-scrollbar { display: none; }
+  .warp-dock {
+    width: calc(100vw - 14px);
+    padding: 6px 8px;
+    border-radius: 22px;
+    bottom: calc(10px + var(--safe-b));
+  }
   .avatar-chip { width: 34px; height: 34px; }
   .player-meta { min-width: 0; }
   .player-name { font-size: 11px; }

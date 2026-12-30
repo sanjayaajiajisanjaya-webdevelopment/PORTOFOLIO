@@ -125,11 +125,7 @@ window.PORTFOLIO_DATA = {
   ],
 
   /* ------------------------------------------------------------------------
-     4. DAFTAR PROYEK
-     Untuk menampilkan screenshot asli:
-     - Taruh gambar di folder: assets/projects/
-     - Isi `screenshot: "assets/projects/nama-file.png"`
-     - Isi `liveUrl` / `repoUrl` jika sudah online di Vercel / GitHub
+     4. DAFTAR PROYEK (hanya menampilkan tautan Website Live)
      ------------------------------------------------------------------------ */
   projects: [
     {
@@ -138,11 +134,10 @@ window.PORTFOLIO_DATA = {
       title: "CV.CAHAYA ABADI — Manajemen Utang",
       shortLabel: "CV. CAHAYA",
       description:
-        "Aplikasi pencatatan utang usaha dengan dashboard, grafik, pembayaran bertahap, login, dan mode gelap. Memakai HTML, CSS, JavaScript, Supabase, dan Vercel.",
-      tech: ["HTML", "CSS", "JavaScript", "Supabase", "Vercel"],
+        "Aplikasi pencatatan utang usaha dengan dashboard, grafik, pembayaran bertahap, login, dan mode gelap.",
+      tech: ["HTML", "CSS", "JavaScript", "Vercel"],
       screenshot: "",
       liveUrl: "https://cvcahayaabadi.vercel.app",
-      repoUrl: "https://github.com/sanjayaajiajisanjaya-webdevelopment/CATATAN-HUTANG",
       mockType: "cahaya",
       highlights: [
         "Dashboard & grafik keuangan",
@@ -161,7 +156,6 @@ window.PORTFOLIO_DATA = {
       tech: ["HTML", "CSS", "JavaScript", "Mobile Friendly", "Dark/Light Mode"],
       screenshot: "",
       liveUrl: "https://prosmasticv2.vercel.app",
-      repoUrl: "https://github.com/sanjayaajiajisanjaya-webdevelopment/SMASTICV2",
       mockType: "smastic",
       features: [
         { icon: "📷", text: "Absensi wajah dan token" },
@@ -346,26 +340,15 @@ window.PORTFOLIO_DATA = {
      mode: "auto" | "supabase" | "xampp" | "local"
      ------------------------------------------------------------------------ */
   /* ------------------------------------------------------------------------
-     8. BACKEND MULTI-MODE: Firebase Firestore -> Supabase -> XAMPP -> Lokal
-     mode: "auto" | "firebase" | "supabase" | "xampp" | "local"
+     8. DATABASE — FIREBASE CLOUD FIRESTORE (Satu-satunya database)
+     Isi projectId & apiKey dari Firebase Console -> Project Settings.
+     Jangan lupa publish firestore.rules di tab Firestore -> Rules.
      ------------------------------------------------------------------------ */
-  backend: {
-    mode: "auto",
-    xamppApiUrl: "http://localhost/web1/backend/api.php",
-  },
-
   firebase: {
-    enabled: true, // Ubah ke true setelah mengisi projectId & apiKey Firebase kamu
-    projectId: "portofolio-38126",  // contoh: "portofolio-aji"
-    apiKey: "AIzaSyDgOl46X95m4Y3LfBu7VgBljeaRspwFObM",     // Web API Key dari Firebase Console -> Project Settings
+    enabled: false, // Ubah ke true setelah mengisi projectId & apiKey di bawah
+    projectId: "",  // contoh: "portofolio-aji"
+    apiKey: "",     // Web API Key dari Firebase Console -> Project Settings
     databaseId: "(default)",
-  },
-
-  supabase: {
-    enabled: true,
-    url: "https://gxmwrbpxiggdnlfmoees.supabase.co/rest/v1/",
-    anonKey: "sb_publishable_eInwpZeqnoop62PwWI0zZw_YcwhIKy_",
-    table: "portfolio_comments",
   },
 
   starterComments: [],
@@ -384,6 +367,6 @@ window.PORTFOLIO_DATA = {
     { id: "fisherman", icon: "🎣", title: "Teman Mochi", desc: "Tangkap ikan untuk Mochi" },
     { id: "gallery_fan", icon: "📸", title: "Penikmat Kenangan", desc: "Buka Galeri Foto & Kelas" },
     { id: "commenter", icon: "💬", title: "Pemberi Semangat", desc: "Tinggalkan komentar di Buku Tamu" },
-    { id: "eterious_friend", icon: "🤝", title: "Sahabat ETERIOUS", desc: "Sapa minimal 10 teman angkatan ETERIOUS" },
+    { id: "eterious_friend", icon: "🤝", title: "Sahabat ETERIOUS IX", desc: "Sapa minimal 10 MEMBER OF ETERIOUS IX" },
   ],
 };

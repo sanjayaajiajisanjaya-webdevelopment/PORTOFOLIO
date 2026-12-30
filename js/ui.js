@@ -243,21 +243,24 @@
       about: ["ZONA 01 · PROFILE", "About Me — Aji Sanjaya", renderAbout],
       funfact: ["ZONA 02 · CONTACT", "Fun Fact & Kontak", renderFunFact],
       classmates: ["ZONA 03 · CLASS", "Kelas XII Al-Biruni & Teman", renderClassmates],
-      music: ["ZONA 04 · AUDIO", "Musik & Pencarian Online", renderMusic],
-      cahaya: ["ZONA 05 · PROJECT 01", "CV.CAHAYA ABADI", () => renderProject("cahaya")],
-      smastic: ["ZONA 06 · PROJECT 02", "SMASTIC V2 — Portal Sekolah", () => renderProject("smastic")],
-      gallery: ["ZONA 07 · GALLERY", "Galeri Foto", renderGallery],
-      arcade: ["ZONA 08 · ARCADE", "Teka-Teki & Mini-Game", renderArcade],
-      guestbook: ["COMMUNITY · GUESTBOOK", "Komentar Pengunjung", renderGuestbook],
+      music: ["AUDIO · EPIDEMIC SOUND", "Epidemic Sound Player", renderMusic],
+      cahaya: ["PROJECT 01", "CV.CAHAYA ABADI", () => renderProject("cahaya")],
+      smastic: ["PROJECT 02", "SMASTIC V2 — Portal Sekolah", () => renderProject("smastic")],
+      gallery: ["GALLERY", "Galeri Foto", renderGallery],
+      arcade: ["ARCADE", "Teka-Teki & Mini-Game", renderArcade],
+      guestbook: ["COMMUNITY · FIREBASE", "Buku Tamu & Komentar", renderGuestbook],
       customize: ["PERSONALIZE", "Kustomisasi Karakter & Suasana", renderCustomize],
       achievements: ["COLLECTION", "Lencana Pencapaian", renderAchievements],
       npc_teacher: ["NPC · GURU TIK / KKA", "Inspirasi Awal Belajar Web", renderNpcTeacher],
       npc_friend: ["NPC · XII AL-BIRUNI", "Obrolan Teman Kelas", renderNpcFriend],
-      eterious: ["COHORT · ETERIOUS", "Angkatan ETERIOUS (67 NPC)", renderEteriousDirectory],
+      eterious: ["MEMBER OF ETERIOUS IX", "Angkatan ETERIOUS IX", renderEteriousDirectory],
       journey: ["CODING LAB · TIMELINE", "Perjalanan Belajar Aji", renderJourney],
       observatory: ["OBSERVATORY · ACHIEVEMENTS", "Menara Bintang & Lencana", renderObservatory],
       catpark: ["CAT SANCTUARY", "Taman Kucing Mochi", renderCatPark],
       coffee: ["COZY CORNER", "Kedai Kopi & Inspirasi", renderCoffee],
+      mosque: ["MUSHOLLA AL-BIRUNI", "Ruang Refleksi & Doa", renderMosque],
+      library: ["PERPUSTAKAAN", "Arsip & Navigasi Cepat", renderLibrary],
+      map: ["PRATINJAU PETA", "Peta Pulau Interaktif", renderMapPreview],
       palette: ["QUICK SEARCH", "Pencarian Cepat (Ctrl + K)", renderCommandPalette],
       help: ["GUIDE", "Panduan Bermain", renderHelp],
       quick: ["OVERVIEW", "Ringkasan Portofolio", renderQuickSummary],
@@ -481,7 +484,7 @@
       </details>
 
       <div class="modal-footer-actions">
-        <button class="pixel-btn btn-gold" data-open="eterious" type="button">${ic("users", 14)} Direktori ETERIOUS (67)</button>
+        <button class="pixel-btn btn-gold" data-open="eterious" type="button">${ic("users", 14)} MEMBER OF ETERIOUS IX</button>
         <button class="pixel-btn btn-emerald" data-open="gallery" type="button">${ic("image", 14)} Galeri Foto</button>
         <button class="pixel-btn btn-dark" data-open="guestbook" type="button">${ic("message", 14)} Komentar</button>
       </div>
@@ -551,17 +554,13 @@
             </div>
           </div>`;
 
-    const actionLinks = `
-      ${p.liveUrl ? `<a class="pixel-btn btn-emerald" href="${escapeHtml(p.liveUrl)}" target="_blank" rel="noopener noreferrer">${ic("globe", 14)} Buka Website Live</a>` : ""}
-      ${p.repoUrl ? `<a class="pixel-btn btn-dark" href="${escapeHtml(p.repoUrl)}" target="_blank" rel="noopener noreferrer">Source Code</a>` : ""}
-    `;
+    const actionLinks = p.liveUrl
+      ? `<a class="pixel-btn btn-emerald" href="${escapeHtml(p.liveUrl)}" target="_blank" rel="noopener noreferrer">${ic("globe", 14)} Buka Website Live</a>`
+      : "";
 
     modalBody.innerHTML = `
       ${bodyContent}
       <div class="project-like-bar">
-        <button class="pixel-btn ${isLiked ? "btn-gold" : "btn-dark"}" id="projLikeBtn" type="button">
-          ${ic("heart", 14)} ${isLiked ? "Disukai" : "Suka Proyek"} <span id="projLikeCount">${likes}</span>
-        </button>
         ${p.liveUrl ? `<a class="inline-link" href="${escapeHtml(p.liveUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.liveUrl)}</a>` : ""}
       </div>
       <div class="modal-footer-actions">
@@ -572,20 +571,6 @@
         <button class="pixel-btn btn-dark" data-close="true" type="button">Kembali</button>
       </div>
     `;
-
-    modalBody.querySelector("#projLikeBtn").onclick = () => {
-      if (store.state.projectLikes[`liked_${p.id}`]) {
-        showToast("Kamu sudah menyukai proyek ini! ♥", "pink");
-        return;
-      }
-      store.state.projectLikes[`liked_${p.id}`] = true;
-      store.state.projectLikes[p.id] = (Number(store.state.projectLikes[p.id]) || 0) + 1;
-      store.save();
-      audio.playCoin();
-      showToast(`♥ Terima kasih sudah menyukai ${p.shortLabel}!`, "pink");
-      renderProject(p.id);
-      bindCommonModalButtons();
-    };
   }
 
   /* ------------------------------------------------------------------------
@@ -653,18 +638,38 @@
      6. BUKU TAMU / KOMENTAR PENGUNJUNG
      ------------------------------------------------------------------------ */
   async function renderGuestbook() {
+    const st = store.getSiteStats();
     modalBody.innerHTML = `
-      <div class="gb-status-row">
-        <span class="gb-mode-pill local" id="gbBackendPill">Memeriksa koneksi...</span>
-        <span class="gb-tip">Komentar positif bikin semangat berkarya.</span>
+      <div class="gb-stats-grid">
+        <div class="gb-stat-box">
+          <span class="gb-stat-label">Komentar</span>
+          <strong id="gbTotalComments">0</strong>
+        </div>
+        <div class="gb-stat-box">
+          <span class="gb-stat-label">Kunjungan</span>
+          <strong id="gbTotalVisits">${st.totalVisits}</strong>
+        </div>
+        <div class="gb-stat-box">
+          <span class="gb-stat-label">Online</span>
+          <strong id="gbOnlineCount" class="online-num">${st.online}</strong>
+        </div>
+        <button class="gb-stat-box gb-like-site-card ${st.hasLikedSite ? "liked" : ""}" id="gbLikeSiteBtn" type="button">
+          <span class="gb-stat-label">${ic("heart", 12)} Suka Website</span>
+          <strong id="gbSiteLikes">${st.siteLikes}</strong>
+        </button>
       </div>
+
+      <div class="gb-status-row">
+        <span class="gb-mode-pill local" id="gbBackendPill">Memeriksa Firebase Firestore...</span>
+      </div>
+      <div class="jb-error hidden" id="gbDiagBox"></div>
 
       <form class="gb-form" id="gbForm">
         <div class="gb-row-2">
           <input type="text" id="gbName" maxlength="40" placeholder="Nama kamu..." value="${escapeHtml(store.getRawPlayerName())}" required />
           <select id="gbRole" aria-label="Peran">
             <option value="Visitor">Pengunjung</option>
-            <option value="Teman Kelas">Teman ETERIOUS</option>
+            <option value="Teman Kelas">MEMBER OF ETERIOUS IX</option>
             <option value="Guru">Guru / Mentor</option>
             <option value="Developer">Fellow Dev</option>
           </select>
@@ -686,15 +691,26 @@
 
       <div class="section-divider"><span>PESAN PENGUNJUNG</span></div>
       <div class="gb-list" id="gbList"><div class="gb-loading">Memuat pesan...</div></div>
-
-      <details class="music-guide mt-14">
-        <summary>Integrasi Database: Firebase, Supabase &amp; XAMPP</summary>
-        <p>Prioritas otomatis: <strong>Firebase Firestore</strong> → <strong>Supabase Cloud</strong> → <strong>XAMPP MySQL</strong> → <strong>Mode Lokal</strong>. Panduan keamanan &amp; setup lengkap ada di <code>FIREBASE_SETUP.md</code> dan <code>SUPABASE_SETUP.md</code>.</p>
-      </details>
     `;
 
     let selectedEmoji = "V";
     let selectedRating = 5;
+
+    const gbLikeBtn = modalBody.querySelector("#gbLikeSiteBtn");
+    if (gbLikeBtn) {
+      gbLikeBtn.onclick = async () => {
+        const res = await store.likeWebsite();
+        if (res.ok) {
+          audio.playFanfare();
+          showToast("Terima kasih sudah menyukai website ini.", "pink");
+          gbLikeBtn.classList.add("liked");
+          const el = modalBody.querySelector("#gbSiteLikes");
+          if (el) el.textContent = res.stats.siteLikes;
+        } else {
+          showToast("Kamu sudah menyukai website ini.", "gold");
+        }
+      };
+    }
 
     modalBody.querySelectorAll(".emoji-pick").forEach((b) => {
       b.onclick = () => {
@@ -712,16 +728,13 @@
 
     const msgEl = modalBody.querySelector("#gbMessage");
     const charEl = modalBody.querySelector("#gbChar");
-    msgEl.oninput = () => {
-      charEl.textContent = `${msgEl.value.length}/320`;
-    };
+    msgEl.oninput = () => { charEl.textContent = `${msgEl.value.length}/320`; };
 
     const form = modalBody.querySelector("#gbForm");
     form.onsubmit = async (e) => {
       e.preventDefault();
       const btn = modalBody.querySelector("#gbSubmitBtn");
-      btn.disabled = true;
-      btn.textContent = "Mengirim...";
+      btn.disabled = true; btn.textContent = "Mengirim...";
       const res = await store.postComment({
         name: modalBody.querySelector("#gbName").value,
         role: modalBody.querySelector("#gbRole").value,
@@ -729,15 +742,16 @@
         rating: selectedRating,
         message: msgEl.value,
       });
-      btn.disabled = false;
-      btn.textContent = "📨 Kirim Komentar";
+      btn.disabled = false; btn.innerHTML = `${ic("send", 14)} Kirim Komentar`;
       if (!res.ok) {
-        showToast(`⚠ ${res.error}`, "pink");
+        showToast(res.error, "pink");
         audio.playWrong();
+        const diagBox = modalBody.querySelector("#gbDiagBox");
+        if (diagBox) { diagBox.textContent = res.error; diagBox.classList.remove("hidden"); }
         return;
       }
       audio.playFanfare();
-      showToast("💬 Terima kasih atas komentarnya!", "emerald");
+      showToast(res.online ? "Komentar tersimpan di Firebase." : "Komentar tersimpan di browser lokal.", "emerald");
       form.reset();
       charEl.textContent = "0/320";
       loadCommentList();
@@ -746,23 +760,35 @@
     async function loadCommentList() {
       const listEl = modalBody.querySelector("#gbList");
       const pillEl = modalBody.querySelector("#gbBackendPill");
+      const diagBox = modalBody.querySelector("#gbDiagBox");
+      const cCountEl = modalBody.querySelector("#gbTotalComments");
+      const vCountEl = modalBody.querySelector("#gbTotalVisits");
+      const oCountEl = modalBody.querySelector("#gbOnlineCount");
+      const lCountEl = modalBody.querySelector("#gbSiteLikes");
       if (!listEl) return;
-      const { comments, backend } = await store.fetchComments();
+
+      const { comments, online, diagnostic } = await store.fetchComments();
+      const curStats = store.getSiteStats();
+      if (cCountEl) cCountEl.textContent = comments.length;
+      if (vCountEl) vCountEl.textContent = curStats.totalVisits;
+      if (oCountEl) oCountEl.textContent = curStats.online;
+      if (lCountEl) lCountEl.textContent = curStats.siteLikes;
+
       if (pillEl) {
-        if (backend === "firebase") {
+        if (online) {
           pillEl.className = "gb-mode-pill online";
-          pillEl.textContent = "Terhubung: Firebase Firestore";
-        } else if (backend === "supabase") {
-          pillEl.className = "gb-mode-pill online";
-          pillEl.textContent = "Terhubung: Supabase Cloud";
-        } else if (backend === "xampp") {
-          pillEl.className = "gb-mode-pill online";
-          pillEl.textContent = "Terhubung: XAMPP MySQL";
+          pillEl.textContent = "Terhubung: Firebase Cloud Firestore";
+          if (diagBox) diagBox.classList.add("hidden");
         } else {
           pillEl.className = "gb-mode-pill local";
-          pillEl.textContent = "Mode Lokal (Offline Storage)";
+          pillEl.textContent = "Firebase Belum Aktif (Mode Lokal)";
+          if (diagBox && diagnostic && diagnostic.message) {
+            diagBox.textContent = diagnostic.message;
+            diagBox.classList.remove("hidden");
+          }
         }
       }
+
       if (!comments.length) {
         listEl.innerHTML = `<p class="gb-empty">Belum ada komentar. Jadilah yang pertama menulis pesan.</p>`;
         return;
@@ -799,21 +825,11 @@
         btn.onclick = async () => {
           const target = comments.find((x) => x.id === btn.dataset.cid);
           if (!target) return;
-          const ok = await store.toggleLikeComment(target);
-          if (ok) {
-            audio.playCoin();
-            loadCommentList();
-          }
+          if (await store.toggleLikeComment(target)) { audio.playCoin(); loadCommentList(); }
         };
       });
-
       listEl.querySelectorAll(".gb-del-btn").forEach((btn) => {
-        btn.onclick = () => {
-          store.deleteLocalComment(btn.dataset.did);
-          audio.playClose();
-          showToast("Komentar dihapus.", "gold");
-          loadCommentList();
-        };
+        btn.onclick = () => { store.deleteLocalComment(btn.dataset.did); audio.playClose(); loadCommentList(); };
       });
     }
 
@@ -821,260 +837,54 @@
   }
 
   /* ------------------------------------------------------------------------
-     7. MUSIC JUKEBOX + FULL STREAM SEARCH (Audius + iTunes) + FULL LYRICS (LRCLIB)
+     7. EPIDEMIC SOUND API PLAYER (Single Unified Music Player)
      ------------------------------------------------------------------------ */
-  let musicTab = "playlist"; // "playlist" | "search" | "lyrics"
-  let searchSource = "youtube"; // "youtube" (full embed/API) | "audius" (full stream) | "itunes" (30s)
-  let onlineQuery = "";
-  let onlineResults = [];
-  let onlineStatus = ""; // "" | "loading" | "error" | "done"
+  let esQuery = (window.MUSIC_SETTINGS && window.MUSIC_SETTINGS.defaultQuery) || "lofi chill";
+  let esTracks = [];
+  let esStatus = ""; // "" | "loading" | "ready" | "unconfigured" | "error"
+  let esMessage = "";
 
-  // Full Lyrics State (LRCLIB)
-  let lyricsTrackKey = "";
-  let lyricsStatus = ""; // "" | "loading" | "ready" | "empty" | "error"
-  let lyricsPlain = "";
-  let lyricsSynced = []; // [{ time: sec, text }]
-  let lastActiveLyricIdx = -1;
-
-  function parseLrc(lrcText) {
-    if (!lrcText) return [];
-    const lines = lrcText.split(/\r?\n/);
-    const parsed = [];
-    for (const line of lines) {
-      const m = line.match(/\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)/);
-      if (m) {
-        const sec = parseInt(m[1], 10) * 60 + parseFloat(m[2]);
-        const text = m[3].trim();
-        if (text) parsed.push({ time: sec, text });
-      }
-    }
-    return parsed;
-  }
-
-  async function fetchFullLyrics(track) {
-    if (!track || (!track.title && !track.artist)) return;
-    const cleanTitle = (track.title || "").replace(/\(.*?\)|\[.*?\]/g, "").trim();
-    const cleanArtist = (track.artist || "").split("·")[0].replace(/\(.*?\)/g, "").trim();
-    const key = `${cleanArtist}__${cleanTitle}`;
-    if (key === lyricsTrackKey && (lyricsStatus === "ready" || lyricsStatus === "loading")) return;
-
-    lyricsTrackKey = key;
-    lyricsStatus = "loading";
-    lyricsPlain = "";
-    lyricsSynced = [];
-    lastActiveLyricIdx = -1;
-    renderLyricsPanel();
-
+  async function searchEpidemic(query) {
+    const endpoint = (window.MUSIC_SETTINGS && window.MUSIC_SETTINGS.endpoint) || "/api/epidemic";
+    esQuery = (query || "").trim() || "lofi chill";
+    esStatus = "loading";
+    esMessage = "";
+    renderEpidemicResults();
     try {
-      const params = new URLSearchParams({ track_name: cleanTitle });
-      if (cleanArtist && !cleanArtist.toLowerCase().includes("bgm") && !cleanArtist.toLowerCase().includes("my favourite")) {
-        params.set("artist_name", cleanArtist);
-      }
-      let res = await fetch(`https://lrclib.net/api/get?${params.toString()}`);
-      let payload = res.ok ? await res.json() : null;
-
-      if (!payload || (!payload.syncedLyrics && !payload.plainLyrics)) {
-        const q = encodeURIComponent(
-          cleanArtist && !cleanArtist.toLowerCase().includes("bgm") && !cleanArtist.toLowerCase().includes("my favourite")
-            ? `${cleanTitle} ${cleanArtist}`
-            : cleanTitle
-        );
-        res = await fetch(`https://lrclib.net/api/search?q=${q}`);
-        if (res.ok) {
-          const arr = await res.json();
-          if (Array.isArray(arr) && arr.length > 0) {
-            payload = arr.find((x) => x.syncedLyrics) || arr[0];
-          }
-        }
-      }
-
-      if (payload && (payload.syncedLyrics || payload.plainLyrics)) {
-        lyricsSynced = parseLrc(payload.syncedLyrics || "");
-        lyricsPlain = payload.plainLyrics || "";
-        lyricsStatus = "ready";
+      const res = await fetch(`${endpoint}?q=${encodeURIComponent(esQuery)}&limit=14`);
+      const json = await res.json();
+      if (!json || !json.configured) {
+        esStatus = "unconfigured";
+        esMessage = (json && json.message) || "EPIDEMIC_SOUND_API_KEY belum dipasang di Vercel Environment Variables.";
+        esTracks = [];
+      } else if (!json.ok) {
+        esStatus = "error";
+        esMessage = json.message || "Gagal mengambil lagu dari Epidemic Sound API.";
+        esTracks = [];
       } else {
-        lyricsStatus = "empty";
+        esTracks = Array.isArray(json.tracks) ? json.tracks : [];
+        audio.setTracks(esTracks);
+        esStatus = "ready";
       }
     } catch {
-      lyricsStatus = "error";
+      esStatus = "error";
+      esMessage = "Endpoint /api/epidemic tidak dapat dijangkau (aktif saat di-deploy di Vercel).";
+      esTracks = [];
     }
-    renderLyricsPanel();
-  }
-
-  function renderLyricsPanel() {
-    const box = modalBody.querySelector("#jbLyricsContent");
-    if (!box) return;
-    if (lyricsStatus === "loading") {
-      box.innerHTML = `<div class="gb-empty">Mencari lirik penuh dari LRCLIB...</div>`;
-      return;
-    }
-    if (lyricsStatus === "error") {
-      box.innerHTML = `<div class="jb-error">Gagal mengambil lirik. Pastikan perangkat terhubung ke internet.</div>`;
-      return;
-    }
-    if (lyricsStatus === "empty" || (!lyricsSynced.length && !lyricsPlain)) {
-      box.innerHTML = `
-        <div class="lyrics-manual-card">
-          <p class="gb-empty">Lirik otomatis belum ditemukan untuk judul lagu ini.</p>
-          <form class="music-search-bar" id="manualLyricForm">
-            <div class="search-input-wrap">
-              ${ic("search", 14)}
-              <input type="text" id="manualLyricInput" placeholder="Cari manual: Judul + Artis..." />
-            </div>
-            <button type="submit" class="pixel-btn btn-gold btn-sm">Cari</button>
-          </form>
-        </div>`;
-      const f = box.querySelector("#manualLyricForm");
-      if (f) {
-        f.onsubmit = (e) => {
-          e.preventDefault();
-          const val = box.querySelector("#manualLyricInput").value.trim();
-          if (!val) return;
-          lyricsTrackKey = "";
-          fetchFullLyrics({ title: val, artist: "" });
-        };
-      }
-      return;
-    }
-
-    if (lyricsSynced.length) {
-      box.innerHTML = `
-        <div class="lyrics-badge-row">
-          <span class="jb-badge">LIRIK SINKRON · KLIK BARIS UNTUK LOMPAT</span>
-        </div>
-        <div class="lyrics-scroll" id="lyricsScrollBox">
-          ${lyricsSynced
-            .map(
-              (ln, i) => `<button type="button" class="lyric-line" data-ltime="${ln.time}" data-lidx="${i}">${escapeHtml(ln.text)}</button>`
-            )
-            .join("")}
-        </div>
-      `;
-      box.querySelectorAll(".lyric-line").forEach((btn) => {
-        btn.onclick = () => {
-          const st = audio.getState();
-          if (st.duration > 0) {
-            audio.seek(Number(btn.dataset.ltime) / st.duration);
-          }
-        };
-      });
-      syncLyricsHighlight(audio.getState().currentTime);
-    } else {
-      box.innerHTML = `
-        <div class="lyrics-badge-row"><span class="jb-badge">LIRIK PENUH</span></div>
-        <pre class="lyrics-plain">${escapeHtml(lyricsPlain)}</pre>
-      `;
-    }
-  }
-
-  function syncLyricsHighlight(currentTime) {
-    if (activeModal !== "music" || musicTab !== "lyrics" || !lyricsSynced.length) return;
-    let activeIdx = -1;
-    for (let i = 0; i < lyricsSynced.length; i++) {
-      if (currentTime >= lyricsSynced[i].time) activeIdx = i;
-      else break;
-    }
-    if (activeIdx === lastActiveLyricIdx) return;
-    lastActiveLyricIdx = activeIdx;
-    const container = modalBody.querySelector("#lyricsScrollBox");
-    if (!container) return;
-    container.querySelectorAll(".lyric-line").forEach((el, idx) => {
-      el.classList.toggle("active", idx === activeIdx);
-      if (idx === activeIdx) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
-    });
-  }
-
-  function fetchAudiusSongs(query) {
-    const clean = encodeURIComponent(query.trim());
-    const url = `https://discoveryprovider.audius.co/v1/tracks/search?query=${clean}&app_name=aji_portfolio&limit=14`;
-    return fetch(url)
-      .then((res) => {
-        if (!res.ok) throw new Error("audius");
-        return res.json();
-      })
-      .then((payload) => {
-        const list = (payload && payload.data) || [];
-        return list.map((r) => ({
-          title: r.title || "Tanpa Judul",
-          artist: (r.user && r.user.name) || "Audius Artist",
-          album: r.genre || "Full Stream",
-          src: `https://discoveryprovider.audius.co/v1/tracks/${encodeURIComponent(r.id)}/stream?app_name=aji_portfolio`,
-          coverImage: (r.artwork && (r.artwork["480x480"] || r.artwork["150x150"])) || "",
-          accent: "#34d399",
-          icon: "FULL",
-          note: `Full stream gratis · ${r.genre || "Audio"} (${formatTime(r.duration || 0)})`,
-          isOnlineSearch: true,
-          isFullStream: true,
-        }));
-      });
-  }
-
-  function fetchOnlineSongs(query) {
-    if (searchSource === "audius") {
-      return fetchAudiusSongs(query);
-    }
-    const clean = encodeURIComponent(query.trim());
-    const url = `https://itunes.apple.com/search?term=${clean}&entity=song&media=music&limit=14`;
-
-    return fetch(url)
-      .then((res) => {
-        if (!res.ok) throw new Error("http");
-        return res.json();
-      })
-      .catch(() => {
-        return new Promise((resolve, reject) => {
-          const cbName = `__itunesCb_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
-          const script = document.createElement("script");
-          const timer = setTimeout(() => { cleanup(); reject(new Error("timeout")); }, 6500);
-          const cleanup = () => {
-            clearTimeout(timer);
-            try { delete window[cbName]; } catch { window[cbName] = undefined; }
-            if (script.parentNode) script.parentNode.removeChild(script);
-          };
-          window[cbName] = (payload) => { cleanup(); resolve(payload); };
-          script.onerror = () => { cleanup(); reject(new Error("network")); };
-          script.src = `${url}&callback=${cbName}`;
-          document.head.appendChild(script);
-        });
-      })
-      .then((payload) => {
-        const raw = (payload && payload.results) || [];
-        return raw
-          .filter((r) => r.previewUrl)
-          .map((r) => ({
-            title: r.trackName || "Tanpa Judul",
-            artist: r.artistName || "Artis",
-            album: r.collectionName || "",
-            src: r.previewUrl,
-            coverImage: (r.artworkUrl100 || "").replace("100x100bb", "240x240bb"),
-            accent: "#72efdd",
-            icon: "ONLINE",
-            note: `Preview resmi 30 dtk · ${r.collectionName || "Single"}`,
-            isOnlineSearch: true,
-            isFullStream: false,
-          }));
-      });
+    renderEpidemicResults();
   }
 
   function renderMusic() {
-    const curTr = audio.currentTrack || { title: "", artist: "" };
-    const ytSearchUrl = `https://music.youtube.com/search?q=${encodeURIComponent(`${curTr.title} ${curTr.artist}`)}`;
-
     modalBody.innerHTML = `
       <div class="jukebox">
         <div class="jukebox-now">
           <div class="cassette-art" id="jbArt">${ic("music", 26)}</div>
           <div class="jb-meta">
-            <span class="jb-badge" id="jbSourceBadge">AUDIO</span>
-            <h3 id="jbTitle">-</h3>
-            <p id="jbArtist"></p>
+            <span class="jb-badge" id="jbSourceBadge">EPIDEMIC SOUND API</span>
+            <h3 id="jbTitle">Epidemic Sound Player</h3>
+            <p id="jbArtist">Cari &amp; putar katalog Epidemic Sound</p>
             <p class="jb-note" id="jbNote"></p>
           </div>
-          <a class="yt-full-btn" id="jbYtBtn" href="${ytSearchUrl}" target="_blank" rel="noopener noreferrer" title="Putar versi full di YouTube Music">
-            ${ic("arrowRight", 13)} Full YT
-          </a>
         </div>
 
         <div class="visualizer-wrap" id="jbVisualizer" aria-hidden="true"></div>
@@ -1090,7 +900,7 @@
         <div class="jb-error hidden" id="jbError"></div>
 
         <div class="jb-controls">
-          <button class="jb-btn" id="jbShuffleBtn" type="button" title="Acak lagu">${ic("shuffle", 16)}</button>
+          <button class="jb-btn" id="jbShuffleBtn" type="button" title="Acak">${ic("shuffle", 16)}</button>
           <button class="jb-btn" id="jbPrevBtn" type="button" title="Sebelumnya">${ic("prev", 16)}</button>
           <button class="jb-btn jb-btn-main" id="jbPlayBtn" type="button" title="Putar / Jeda">${ic("play", 20)}</button>
           <button class="jb-btn" id="jbNextBtn" type="button" title="Berikutnya">${ic("next", 16)}</button>
@@ -1101,63 +911,21 @@
           </div>
         </div>
 
-        <div class="jb-tabs">
-          <button type="button" class="cat-tab ${musicTab === "playlist" ? "active" : ""}" data-mtab="playlist">
-            ${ic("music", 13)} Playlist (${audio.playlist.length})
-          </button>
-          <button type="button" class="cat-tab ${musicTab === "search" ? "active" : ""}" data-mtab="search">
-            ${ic("globe", 13)} Cari Online
-          </button>
-          <button type="button" class="cat-tab ${musicTab === "lyrics" ? "active" : ""}" data-mtab="lyrics">
-            ${ic("file", 13)} Lirik Penuh
-          </button>
-        </div>
-
-        <div id="jbTabPlaylist" class="${musicTab === "playlist" ? "" : "hidden"}">
-          <div class="tracklist" id="jbTracklist"></div>
-          <details class="music-guide">
-            <summary>Cara menambahkan MP3 full milikmu sendiri</summary>
-            <ol>
-              <li>Taruh file <code>.mp3</code> / <code>.ogg</code> / <code>.wav</code> di folder <code>assets/music/</code></li>
-              <li>Buka file <code>config/music-config.js</code> dan tambahkan ke <code>window.PLAYLIST_MUSIK</code></li>
-            </ol>
-          </details>
-        </div>
-
-        <div id="jbTabSearch" class="${musicTab === "search" ? "" : "hidden"}">
-          <div class="source-toggle-row">
-            <button type="button" class="choice-pill sm-pill ${searchSource === "youtube" ? "active" : ""}" data-msrc="youtube">YouTube Full</button>
-            <button type="button" class="choice-pill sm-pill ${searchSource === "audius" ? "active" : ""}" data-msrc="audius">Audius Full</button>
-            <button type="button" class="choice-pill sm-pill ${searchSource === "itunes" ? "active" : ""}" data-msrc="itunes">iTunes 30s</button>
+        <form class="music-search-bar" id="esSearchForm">
+          <div class="search-input-wrap">
+            ${ic("search", 15)}
+            <input type="search" id="esSearchInput" placeholder="Cari musik Epidemic Sound (lofi, chill, cinematic...)" value="${escapeHtml(esQuery)}" />
           </div>
-          <div id="ytPanelHost" class="${searchSource === "youtube" ? "" : "hidden"}"></div>
-          <div id="stdSearchHost" class="${searchSource === "youtube" ? "hidden" : ""}">
-            <form class="music-search-bar" id="musicSearchForm">
-              <div class="search-input-wrap">
-                ${ic("search", 15)}
-                <input type="search" id="musicSearchInput" placeholder="Cari lagu atau penyanyi..." value="${escapeHtml(onlineQuery)}" />
-              </div>
-              <button type="submit" class="pixel-btn btn-gold btn-sm">Cari</button>
-            </form>
+          <button type="submit" class="pixel-btn btn-gold btn-sm">Cari</button>
+        </form>
 
-            <div class="quick-chip-row">
-              ${["Lofi Chill", "Tulus", "Hindia", "Synthwave", "Rihanna", "Piano Relax"]
-                .map((q) => `<button type="button" class="choice-pill sm-pill" data-mq="${q}">${q}</button>`)
-                .join("")}
-            </div>
-
-            <p class="search-note">
-              ${searchSource === "audius"
-                ? "Audius memutar audio FULL dari awal sampai akhir secara gratis."
-                : "iTunes menampilkan preview resmi 30 detik. Gunakan tab YouTube Full atau Lirik Penuh."}
-            </p>
-            <div class="tracklist" id="onlineResultsList"></div>
-          </div>
+        <div class="quick-chip-row">
+          ${["lofi chill", "ambient", "acoustic", "piano", "upbeat", "cinematic"]
+            .map((q) => `<button type="button" class="choice-pill sm-pill" data-esq="${q}">${q}</button>`)
+            .join("")}
         </div>
 
-        <div id="jbTabLyrics" class="${musicTab === "lyrics" ? "" : "hidden"}">
-          <div id="jbLyricsContent"></div>
-        </div>
+        <div class="tracklist" id="esTracklist"></div>
       </div>
     `;
 
@@ -1182,118 +950,52 @@
       audio.seek((e.clientX - r.left) / r.width);
     };
 
-    modalBody.querySelectorAll("[data-mtab]").forEach((b) => {
-      b.onclick = () => {
-        audio.playBlip();
-        musicTab = b.dataset.mtab;
-        renderMusic();
-        if (musicTab === "lyrics") fetchFullLyrics(audio.currentTrack);
-      };
+    const form = modalBody.querySelector("#esSearchForm");
+    const inp = modalBody.querySelector("#esSearchInput");
+    form.onsubmit = (e) => { e.preventDefault(); searchEpidemic(inp.value); };
+    modalBody.querySelectorAll("[data-esq]").forEach((chip) => {
+      chip.onclick = () => { inp.value = chip.dataset.esq; searchEpidemic(chip.dataset.esq); };
     });
 
-    modalBody.querySelectorAll("[data-msrc]").forEach((b) => {
-      b.onclick = () => {
-        audio.playBlip();
-        searchSource = b.dataset.msrc;
-        onlineResults = [];
-        onlineStatus = "";
-        renderMusic();
-      };
-    });
-
-    const form = modalBody.querySelector("#musicSearchForm");
-    const sInput = modalBody.querySelector("#musicSearchInput");
-    const runSearch = async (term) => {
-      const q = (term || "").trim();
-      if (!q) return;
-      onlineQuery = q;
-      onlineStatus = "loading";
-      renderOnlineResults();
-      try {
-        onlineResults = await fetchOnlineSongs(q);
-        onlineStatus = "done";
-      } catch {
-        onlineResults = [];
-        onlineStatus = "error";
-      }
-      renderOnlineResults();
-    };
-
-    if (form) form.onsubmit = (e) => { e.preventDefault(); runSearch(sInput.value); };
-    modalBody.querySelectorAll("[data-mq]").forEach((chip) => {
-      chip.onclick = () => {
-        if (sInput) sInput.value = chip.dataset.mq;
-        runSearch(chip.dataset.mq);
-      };
-    });
-
-    renderOnlineResults();
-    if (searchSource === "youtube") renderYtPanel(modalBody.querySelector("#ytPanelHost"));
-    if (musicTab === "lyrics") fetchFullLyrics(audio.currentTrack);
+    if (!esStatus) searchEpidemic(esQuery);
+    else renderEpidemicResults();
     syncAudioToJukebox(audio.getState());
   }
 
-  function renderOnlineResults() {
-    const el = modalBody.querySelector("#onlineResultsList");
+  function renderEpidemicResults() {
+    const el = modalBody.querySelector("#esTracklist");
     if (!el) return;
-    if (onlineStatus === "loading") {
-      el.innerHTML = `<div class="gb-empty">Mencari lagu di ${searchSource === "audius" ? "Audius (Full Stream)" : "iTunes"}...</div>`;
+    if (esStatus === "loading") {
+      el.innerHTML = `<div class="gb-empty">Menghubungi Epidemic Sound API...</div>`;
       return;
     }
-    if (onlineStatus === "error") {
-      el.innerHTML = `<div class="jb-error">Gagal terhubung ke pencarian internet. Pastikan online atau coba sumber pencarian lain.</div>`;
+    if (esStatus === "unconfigured" || esStatus === "error") {
+      el.innerHTML = `
+        <div class="jb-error">
+          <strong>${esStatus === "unconfigured" ? "API Key Epidemic Sound Diperlukan" : "Koneksi Epidemic Sound Gagal"}</strong><br/>
+          ${escapeHtml(esMessage)}
+          <div style="margin-top:6px;opacity:0.85;">Tambahkan <code>EPIDEMIC_SOUND_API_KEY</code> di Vercel → Project Settings → Environment Variables, lalu redeploy.</div>
+        </div>`;
       return;
     }
-    if (onlineStatus === "done" && !onlineResults.length) {
-      el.innerHTML = `<div class="gb-empty">Lagu tidak ditemukan. Coba kata kunci atau pindah sumber Audius / iTunes.</div>`;
+    if (!esTracks.length) {
+      el.innerHTML = `<div class="gb-empty">Tidak ada lagu yang cocok. Coba kata kunci lain.</div>`;
       return;
     }
-    if (!onlineResults.length) {
-      el.innerHTML = `<div class="gb-empty">Ketik judul lagu atau pilih chip cepat di atas untuk mencari dan memutar langsung.</div>`;
-      return;
-    }
-
     el.innerHTML = "";
-    onlineResults.forEach((tr) => {
-      const saved = store.state.savedOnlineTracks.some((s) => s.src === tr.src);
-      const isCurrent = audio.currentTrack && audio.currentTrack.src === tr.src && audio.isPlaying;
-      const ytUrl = `https://music.youtube.com/search?q=${encodeURIComponent(`${tr.title} ${tr.artist}`)}`;
+    esTracks.forEach((tr, idx) => {
+      const active = audio.currentTrack && audio.currentTrack.src === tr.src;
       const row = document.createElement("div");
-      row.className = `track-row online-row ${isCurrent ? "active" : ""}`;
+      row.className = `track-row ${active ? "active" : ""}`;
       row.innerHTML = `
-        <div class="online-cover">
-          ${tr.coverImage ? `<img src="${escapeHtml(tr.coverImage)}" alt="${escapeHtml(tr.title)}" loading="lazy" />` : ic("music", 18)}
-        </div>
-        <div class="track-row-meta">
+        <div class="online-cover">${tr.coverImage ? `<img src="${escapeHtml(tr.coverImage)}" alt="" loading="lazy" />` : ic("music", 16)}</div>
+        <button type="button" class="track-row-click">
           <div class="track-row-title">${escapeHtml(tr.title)}</div>
-          <div class="track-row-artist">${escapeHtml(tr.artist)}</div>
-        </div>
-        <span class="track-row-tag">${tr.isFullStream ? "FULL" : "30s"}</span>
-        <div class="online-actions">
-          <button type="button" class="mini-act-btn ${isCurrent ? "active" : ""}" data-act="play" title="Putar">${isCurrent ? ic("pause", 13) : ic("play", 13)}</button>
-          <button type="button" class="mini-act-btn ${saved ? "saved" : ""}" data-act="save" title="${saved ? "Tersimpan" : "Simpan ke Playlist"}">${saved ? ic("check", 13) : ic("plus", 13)}</button>
-          <a class="mini-act-btn" href="${ytUrl}" target="_blank" rel="noopener noreferrer" title="Putar full di YouTube Music">${ic("arrowRight", 12)}</a>
-        </div>
+          <div class="track-row-artist">${escapeHtml(tr.artist)} · ${escapeHtml(tr.mood || "")}</div>
+        </button>
+        <span class="track-row-tag">${active && audio.isPlaying ? "PLAY" : formatTime(tr.duration)}</span>
       `;
-      row.querySelector('[data-act="play"]').onclick = () => {
-        if (isCurrent) audio.togglePlay();
-        else {
-          audio.playCustomTrack(tr, false);
-          lyricsTrackKey = "";
-        }
-        renderOnlineResults();
-      };
-      row.querySelector('[data-act="save"]').onclick = () => {
-        if (saved) {
-          audio.removeOnlineTrack(tr.src);
-          showToast("Dihapus dari playlist tersimpan.", "gold");
-        } else {
-          audio.saveOnlineTrack(tr);
-          audio.playCoin();
-          showToast(`Tersimpan: ${tr.title}`, "emerald");
-        }
-        renderOnlineResults();
-      };
+      row.querySelector(".track-row-click").onclick = () => audio.playTrack(idx, true);
       el.appendChild(row);
     });
   }
@@ -1301,11 +1003,9 @@
   function syncAudioToJukebox(state) {
     if (activeModal !== "music") return;
     const jbArt = document.getElementById("jbArt");
-    const jbBadge = document.getElementById("jbSourceBadge");
     const jbTitle = document.getElementById("jbTitle");
     const jbArtist = document.getElementById("jbArtist");
     const jbNote = document.getElementById("jbNote");
-    const jbYtBtn = document.getElementById("jbYtBtn");
     const jbPlayBtn = document.getElementById("jbPlayBtn");
     const jbShuffleBtn = document.getElementById("jbShuffleBtn");
     const jbRepeatBtn = document.getElementById("jbRepeatBtn");
@@ -1313,79 +1013,23 @@
     const jbDur = document.getElementById("jbDuration");
     const jbFill = document.getElementById("jbSeekFill");
     const jbErr = document.getElementById("jbError");
-    const listEl = document.getElementById("jbTracklist");
 
+    const tr = state.track;
     if (jbArt) {
-      jbArt.style.borderColor = state.track.accent || "rgba(255,255,255,0.28)";
-      jbArt.innerHTML = state.track.coverImage
-        ? `<img src="${escapeHtml(state.track.coverImage)}" alt="${escapeHtml(state.track.title)}" />`
-        : ic("music", 26);
+      jbArt.innerHTML = tr && tr.coverImage ? `<img src="${escapeHtml(tr.coverImage)}" alt="" />` : ic("music", 26);
     }
-    if (jbBadge) {
-      jbBadge.textContent = state.track.isFullStream
-        ? "FULL STREAM · AUDIUS"
-        : state.track.isOnlineSearch
-        ? "PREVIEW 30s · ITUNES"
-        : state.isRealAudio
-        ? "LOCAL MP3 · FULL"
-        : "BUILT-IN SYNTH";
-    }
-    if (jbTitle) jbTitle.textContent = state.track.title;
-    if (jbArtist) jbArtist.textContent = state.track.artist || "";
-    if (jbNote) jbNote.textContent = state.track.note || "";
-    if (jbYtBtn) {
-      jbYtBtn.href = `https://music.youtube.com/search?q=${encodeURIComponent(`${state.track.title} ${state.track.artist}`)}`;
-    }
+    if (jbTitle) jbTitle.textContent = tr ? tr.title : "Epidemic Sound Player";
+    if (jbArtist) jbArtist.textContent = tr ? tr.artist : "Masukkan kata kunci untuk memutar lagu";
+    if (jbNote) jbNote.textContent = tr && tr.mood ? tr.mood : "";
     if (jbPlayBtn) jbPlayBtn.innerHTML = state.isPlaying ? ic("pause", 20) : ic("play", 20);
     if (jbShuffleBtn) jbShuffleBtn.classList.toggle("active", state.isShuffle);
     if (jbRepeatBtn) jbRepeatBtn.classList.toggle("active", state.repeatMode === "one");
     if (jbCur) jbCur.textContent = formatTime(state.currentTime);
     if (jbDur) jbDur.textContent = formatTime(state.duration);
-    if (jbFill) {
-      const pct = state.duration > 0 ? (state.currentTime / state.duration) * 100 : 0;
-      jbFill.style.width = `${Math.min(100, pct)}%`;
-    }
-    syncLyricsHighlight(state.currentTime);
-
+    if (jbFill) jbFill.style.width = `${state.duration > 0 ? Math.min(100, (state.currentTime / state.duration) * 100) : 0}%`;
     if (jbErr) {
-      if (state.errorMessage) {
-        jbErr.textContent = state.errorMessage;
-        jbErr.classList.remove("hidden");
-      } else {
-        jbErr.classList.add("hidden");
-      }
-    }
-    if (listEl) {
-      listEl.innerHTML = "";
-      audio.playlist.forEach((tr, idx) => {
-        const isCurrent = idx === audio.currentIndex;
-        const row = document.createElement("div");
-        row.className = `track-row ${isCurrent ? "active" : ""}`;
-        row.innerHTML = `
-          <div class="online-cover">
-            ${tr.coverImage ? `<img src="${escapeHtml(tr.coverImage)}" alt="" />` : ic("music", 16)}
-          </div>
-          <button type="button" class="track-row-click">
-            <div class="track-row-title">${escapeHtml(tr.title)}</div>
-            <div class="track-row-artist">${escapeHtml(tr.artist || "Artis")}</div>
-          </button>
-          <span class="track-row-tag">${isCurrent && audio.isPlaying ? "PLAY" : tr.isFullStream ? "FULL" : tr.isOnlineSearch ? "30s" : audio.isRealAudio(tr) ? "MP3" : "BGM"}</span>
-          ${tr.isSaved ? `<button type="button" class="mini-act-btn danger" data-del="1" title="Hapus">${ic("trash", 12)}</button>` : ""}
-        `;
-        row.querySelector(".track-row-click").onclick = () => {
-          lyricsTrackKey = "";
-          audio.playTrack(idx, true);
-        };
-        const delBtn = row.querySelector("[data-del]");
-        if (delBtn) {
-          delBtn.onclick = (e) => {
-            e.stopPropagation();
-            audio.removeOnlineTrack(tr.src);
-            showToast("Lagu dihapus dari playlist.", "gold");
-          };
-        }
-        listEl.appendChild(row);
-      });
+      if (state.errorMessage) { jbErr.textContent = state.errorMessage; jbErr.classList.remove("hidden"); }
+      else jbErr.classList.add("hidden");
     }
   }
 
@@ -1957,6 +1601,92 @@
     renderAchievements();
   }
 
+  function renderMosque() {
+    modalBody.innerHTML = `
+      <div class="sanctuary-card">
+        <div class="sanctuary-visual">${ic("moon", 42)}</div>
+        <h3>Musholla Al-Biruni</h3>
+        <p class="sanctuary-quote">“Sebaik-baik manusia adalah yang paling bermanfaat bagi sesamanya. Jangan lupa jaga niat, doa, dan rasa syukur di setiap langkah belajar.”</p>
+        <div class="modal-footer-actions center-actions">
+          <button class="pixel-btn btn-emerald" data-open="classmates" type="button">Kelas XII Al-Biruni</button>
+          <button class="pixel-btn btn-dark" data-close="true" type="button">Kembali</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLibrary() {
+    renderCommandPalette();
+  }
+
+  function renderMapPreview() {
+    const info = window.AjiWorldInfo;
+    if (!info) {
+      modalBody.innerHTML = `<p class="gb-empty">Peta belum siap.</p>`;
+      return;
+    }
+    const landmarks = info.getLandmarks();
+    modalBody.innerHTML = `
+      <div class="full-map-wrap">
+        <canvas id="fullMapCanvas" width="600" height="420"></canvas>
+      </div>
+      <div class="map-warp-grid">
+        ${landmarks
+          .map((lm) => {
+            const visited = store.state.visitedZones.includes(lm.id);
+            return `<button type="button" class="map-loc-chip ${visited ? "visited" : ""}" data-mapwarp="${lm.id}">
+              <span class="map-dot" style="background:${lm.color}"></span>
+              <span>${escapeHtml(lm.label)}</span>
+            </button>`;
+          })
+          .join("")}
+        <button type="button" class="map-loc-chip" data-mapwarp="guestbook">
+          <span class="map-dot" style="background:#fcd34d"></span>
+          <span>BUKU TAMU</span>
+        </button>
+        <button type="button" class="map-loc-chip" data-mapwarp="fishing">
+          <span class="map-dot" style="background:#38bdf8"></span>
+          <span>MANCING</span>
+        </button>
+      </div>
+    `;
+
+    const c = modalBody.querySelector("#fullMapCanvas");
+    const cx = c.getContext("2d");
+    const sx = c.width / info.worldW;
+    const sy = c.height / info.worldH;
+    cx.fillStyle = "#0a1628"; cx.fillRect(0, 0, c.width, c.height);
+    cx.fillStyle = "#265c45";
+    cx.beginPath(); cx.roundRect(info.island.x * sx, info.island.y * sy, info.island.w * sx, info.island.h * sy, 22); cx.fill();
+    cx.strokeStyle = "#e9c46a"; cx.lineWidth = 4; cx.stroke();
+    cx.fillStyle = "#2563eb";
+    cx.beginPath(); cx.ellipse(info.pond.x * sx, info.pond.y * sy, info.pond.rx * sx, info.pond.ry * sy, 0, 0, Math.PI * 2); cx.fill();
+    info.getEterious().forEach((e) => {
+      cx.fillStyle = e.met ? "#34d399" : (e.gender === "F" ? "#fb7185" : "#38bdf8");
+      cx.fillRect(e.x * sx - 1.5, e.y * sy - 1.5, 3, 3);
+    });
+    landmarks.forEach((lm) => {
+      cx.fillStyle = lm.color;
+      cx.beginPath(); cx.roundRect(lm.x * sx - 7, lm.y * sy - 7, 14, 14, 4); cx.fill();
+      cx.strokeStyle = "#fff"; cx.lineWidth = 1.4; cx.stroke();
+      cx.fillStyle = "#f8fafc"; cx.font = '700 8px "Plus Jakarta Sans", sans-serif'; cx.textAlign = "center";
+      cx.fillText(lm.label, lm.x * sx, lm.y * sy - 11);
+    });
+    const pl = info.getPlayer();
+    cx.fillStyle = "#fff";
+    cx.beginPath(); cx.arc(pl.x * sx, pl.y * sy, 6, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = "#fcd34d";
+    cx.beginPath(); cx.arc(pl.x * sx, pl.y * sy, 3.5, 0, Math.PI * 2); cx.fill();
+
+    modalBody.querySelectorAll("[data-mapwarp]").forEach((btn) => {
+      btn.onclick = () => {
+        const target = btn.dataset.mapwarp;
+        closeModal(true);
+        worldHooks.onWarp(target, true);
+      };
+    });
+  }
+
   const CAT_AFFIRMATIONS = [
     "Istirahat sebentar itu bukan menyerah — bahkan kucing pun tahu kapan waktunya tidur siang.",
     "Tetap penasaran seperti anak kucing yang menjelajahi dunia baru.",
@@ -2021,7 +1751,7 @@
       { year: "Belajar", title: "Mengenal HTML, CSS & JavaScript", desc: "Mempelajari cara tulisan, gambar, warna, dan tata letak tersusun rapi di layar hingga bisa dilihat di berbagai perangkat." },
       { year: "Proyek 01", title: "CV.CAHAYA ABADI — Manajemen Utang", desc: "Membangun aplikasi web dengan dashboard, grafik keuangan, pembayaran bertahap, login, mode gelap, Supabase, dan Vercel." },
       { year: "Proyek 02", title: "SMASTIC V2 — Portal Sekolah", desc: "Menciptakan portal sekolah dengan 12 fitur aktif: absensi wajah & token, setoran tahfidz, dashboard per peran, galeri, izin online, SPMB, hingga mode gelap/terang." },
-      { year: "Sekarang", title: "Interactive RPG Portfolio + ETERIOUS", desc: "Menggabungkan portofolio profesional Liquid Glass dengan pulau 2D interaktif, 67 NPC angkatan ETERIOUS yang berjalan bebas, mini-game, pencarian musik & lirik penuh, serta backend dual-mode." },
+      { year: "Sekarang", title: "Interactive Portfolio + ETERIOUS IX", desc: "Menggabungkan portofolio Liquid Glass dengan pulau interaktif, MEMBER OF ETERIOUS IX yang berjalan bebas, mini-game, Epidemic Sound API, dan Firebase Firestore." },
     ];
     modalBody.innerHTML = `
       <div class="timeline-wrap">
@@ -2052,7 +1782,10 @@
       { label: "About Me — Aji Sanjaya", sub: "Zona 01 · Profil", action: () => worldHooks.onWarp("about", true) },
       { label: "Fun Fact & Kontak", sub: "Zona 02 · Sosial Media", action: () => worldHooks.onWarp("funfact", true) },
       { label: "Kelas XII Al-Biruni", sub: "Zona 03 · Teman Kelas", action: () => worldHooks.onWarp("classmates", true) },
-      { label: "Direktori ETERIOUS (67 NPC)", sub: "Daftar lengkap & motivasi", action: () => openModal("eterious") },
+      { label: "MEMBER OF ETERIOUS IX", sub: "Daftar lengkap & motivasi angkatan", action: () => openModal("eterious") },
+      { label: "Peta Pulau Interaktif", sub: "Pratinjau & teleport ke bangunan", action: () => openModal("map") },
+      { label: "Musholla Al-Biruni", sub: "Ruang refleksi & doa", action: () => worldHooks.onWarp("mosque", true) },
+      { label: "Perpustakaan & Arsip", sub: "Pencarian cepat", action: () => worldHooks.onWarp("library", true) },
       { label: "CV.CAHAYA ABADI", sub: "Proyek 01 · Manajemen Utang", action: () => worldHooks.onWarp("cahaya", true) },
       { label: "SMASTIC V2 — Portal Sekolah", sub: "Proyek 02 · 12 Fitur Aktif", action: () => worldHooks.onWarp("smastic", true) },
       { label: "Galeri Foto", sub: "Zona 07 · Foto & Dokumentasi", action: () => worldHooks.onWarp("gallery", true) },
@@ -2061,7 +1794,7 @@
       { label: "Menara Bintang (Observatory)", sub: "Lencana & pencapaian", action: () => worldHooks.onWarp("observatory", true) },
       { label: "Taman Kucing Mochi", sub: "Cat Sanctuary & relaksasi", action: () => worldHooks.onWarp("catpark", true) },
       { label: "Kedai Kopi & Inspirasi", sub: "Kutipan harian positif", action: () => worldHooks.onWarp("coffee", true) },
-      { label: "Musik & YouTube Full", sub: "YouTube Full, Audius Full, Lirik LRCLIB", action: () => { musicTab = "search"; openModal("music"); } },
+      { label: "Epidemic Sound Player", sub: "Cari & putar katalog Epidemic Sound", action: () => openModal("music") },
       { label: "Buku Tamu / Komentar", sub: "Tulis pesan untuk Aji", action: () => worldHooks.onWarp("guestbook", true) },
       { label: "Perjalanan Belajar (Timeline)", sub: "Kisah & progres belajar", action: () => openModal("journey") },
       { label: "Kustomisasi Karakter", sub: "Nama, hoodie, aksesori & Mochi", action: () => openModal("customize") },

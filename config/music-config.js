@@ -1,20 +1,20 @@
 /* ==========================================================================
-   PENGATURAN MUSIK — EPIDEMIC SOUND API
-   --------------------------------------------------------------------------
-   Pemutar musik menggunakan proxy serverless aman di: /api/epidemic
-   Pasang Environment Variable berikut di Vercel Project Settings:
-     - EPIDEMIC_SOUND_API_KEY   (API key resmi Epidemic Sound Partner)
-     - EPIDEMIC_SOUND_API_BASE  (opsional, default partner-content-api.epidemicsound.com/v0)
-   Jangan pernah menaruh API key rahasia langsung di file JavaScript publik!
+   PENGATURAN MUSIK & LIRIK PENUH
+   - Audius API v1 (api.audius.co): Gratis, full-length stream (opsional API Key)
+   - iTunes Search API: Gratis, katalog populer lengkap (preview 30s + cover art)
+   - LRCLIB API (lrclib.net): Gratis, lirik penuh tersinkronisasi dari awal-akhir
+   - YouTube Embed / Data API v3 (opsional): Isi youtubeApiKey untuk pencarian
+     langsung lagu mainstream full-length via YouTube Embed resmi (legal).
    ========================================================================== */
 
 window.MUSIC_SETTINGS = {
-  endpoint: "/api/epidemic",
   defaultVolume: 0.45,
   autoPlayOnStart: false,
   loopPlaylist: true,
-  defaultQuery: "lofi chill",
+  defaultQuery: "Tulus",
+  audiusApiKey: "",   // Opsional: dari https://api.audius.co/plans (rate-limit lebih besar)
+  youtubeApiKey: "",  // Opsional: aktifkan YouTube Data API v3 di Google Cloud Console
 };
 
-// Daftar lagu lokal opsional (kosong secara default; hasil pencarian berasal dari Epidemic Sound API)
+// Opsional: tambahkan file MP3 lokal ke assets/music/ jika ingin playlist default tetap
 window.PLAYLIST_MUSIK = [];

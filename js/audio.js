@@ -1,15 +1,14 @@
 /* ==========================================================================
-   Audio Engine — Epidemic Sound API Player & Subtle Game SFX
+   Audio Engine — Free Music Player (Audius Full Stream + iTunes + Saved)
    ========================================================================== */
 
 (function () {
   const store = window.AjiStore;
   const settings = window.MUSIC_SETTINGS || {
-    endpoint: "/api/epidemic",
     defaultVolume: 0.45,
     autoPlayOnStart: false,
     loopPlaylist: true,
-    defaultQuery: "lofi chill",
+    defaultQuery: "Tulus",
   };
 
   class AudioEngine {
@@ -19,6 +18,14 @@
       this.sfxEnabled = store && typeof store.state.settings.sfxEnabled === "boolean" ? store.state.settings.sfxEnabled : true;
 
       this.playlist = Array.isArray(window.PLAYLIST_MUSIK) ? [...window.PLAYLIST_MUSIK] : [];
+      if (store && Array.isArray(store.state.savedOnlineTracks)) {
+        store.state.savedOnlineTracks.forEach((tr) => {
+          if (tr && tr.src && !this.playlist.some((p) => p.src === tr.src)) {
+            this.playlist.push({ ...tr, isSaved: true });
+          }
+        });
+      }
+
       this.currentIndex = 0;
       this.isPlaying = false;
       this.isShuffle = false;
@@ -35,7 +42,7 @@
       this.htmlAudio.addEventListener("loadedmetadata", () => this._emit());
       this.htmlAudio.addEventListener("error", () => {
         if (this.currentTrack && this.currentTrack.src) {
-          this.errorMessage = "Audio tidak dapat diputar. Periksa URL streaming Epidemic Sound.";
+          this.errorMessage = "Audio gagal dimuat. Coba pilih hasil lagu lain atau gunakan sumber Audius/iTunes lainnya.";
           this.isPlaying = false;
           this._emit();
         }
@@ -88,25 +95,54 @@
       };
     }
 
-    setTracks(tracks) {
-      this.playlist = Array.isArray(tracks) ? tracks.filter((t) => t && t.src) : [];
-      if (this.currentIndex >= this.playlist.length) this.currentIndex = 0;
-      this._emit();
-    }
-
     async playCustomTrack(trackObj) {
       if (!trackObj || !trackObj.src) return;
       let idx = this.playlist.findIndex((t) => t.src === trackObj.src);
       if (idx === -1) {
-        this.playlist.unshift(trackObj);
+        this.playlist.unshift({ ...trackObj });
         idx = 0;
       }
       await this.playTrack(idx, true);
     }
 
+    saveTrack(trackObj) {
+      if (!trackObj || !trackObj.src || !store) return false;
+      if (store.state.savedOnlineTracks.some((t) => t.src === trackObj.src)) return false;
+      const clean = {
+        title: trackObj.title,
+        artist: trackObj.artist,
+        src: trackObj.src,
+        coverImage: trackObj.coverImage || "",
+        isFullStream: Boolean(trackObj.isFullStream),
+        source: trackObj.source || "web",
+        isSaved: true,
+      };
+      store.state.savedOnlineTracks.unshift(clean);
+      store.save();
+      const idx = this.playlist.findIndex((t) => t.src === clean.src);
+      if (idx === -1) this.playlist.unshift(clean);
+      else this.playlist[idx].isSaved = true;
+      this._emit();
+      return true;
+    }
+
+    removeSavedTrack(src) {
+      if (!src || !store) return false;
+      store.state.savedOnlineTracks = store.state.savedOnlineTracks.filter((t) => t.src !== src);
+      store.save();
+      const idx = this.playlist.findIndex((t) => t.src === src);
+      if (idx !== -1) {
+        if (idx === this.currentIndex) this.pause();
+        this.playlist.splice(idx, 1);
+        if (this.currentIndex >= this.playlist.length) this.currentIndex = Math.max(0, this.playlist.length - 1);
+      }
+      this._emit();
+      return true;
+    }
+
     async playTrack(index = this.currentIndex, resetPosition = true) {
       if (!this.playlist.length) {
-        this.errorMessage = "Belum ada lagu. Cari lagu di Epidemic Sound Player.";
+        this.errorMessage = "Belum ada lagu. Cari judul lagu di tab Cari Musik.";
         this._emit();
         return;
       }
@@ -127,7 +163,7 @@
         if (store) { store.state.hasPlayedMusic = true; store.unlockAchievement("audiophile"); }
       } catch {
         this.isPlaying = false;
-        this.errorMessage = "Browser menahan autoplay. Tekan tombol Putar sekali lagi.";
+        this.errorMessage = "Tekan tombol Putar sekali lagi untuk memulai audio.";
       }
       this._emit();
     }
@@ -191,7 +227,7 @@
       const out = [];
       const t = performance.now() / 160;
       for (let i = 0; i < count; i++) {
-        out.push(this.isPlaying ? 0.25 + 0.65 * Math.abs(Math.sin(t * (1.1 + (i % 3) * 0.22) + i * 0.6)) : 0.12 + 0.03 * Math.sin(t + i));
+        out.push(this.isPlaying ? 0.24 + 0.66 * Math.abs(Math.sin(t * (1.1 + (i % 3) * 0.22) + i * 0.6)) : 0.12 + 0.03 * Math.sin(t + i));
       }
       return out;
     }

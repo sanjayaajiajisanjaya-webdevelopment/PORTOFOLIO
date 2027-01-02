@@ -321,28 +321,12 @@ window.PORTFOLIO_DATA = {
   ],
 
   /* ------------------------------------------------------------------------
-     8. PENGATURAN BUKU TAMU / KOMENTAR PENGUNJUNG
-     - Secara default, komentar langsung aktif tersimpan di browser (`localStorage`).
-     - Jika ingin komentar ONLINE (terlihat semua pengunjung di dunia),
-       isi `supabaseUrl` dan `supabaseAnonKey` di bawah ini.
-       Panduan lengkap SQL & cara setting ada di file: SUPABASE_SETUP.md
-     ------------------------------------------------------------------------ */
-  /* ------------------------------------------------------------------------
-     8. PENGATURAN BACKEND DUAL-MODE (XAMPP MySQL + Supabase Cloud + Lokal)
-     ------------------------------------------------------------------------
-     PENTING:
-     - Saat web di-host publik di Vercel, pengunjung internet TIDAK bisa
-       mengakses http://localhost (XAMPP) di laptop pribadimu.
-     - Solusi terbaik yang sudah disiapkan di proyek ini:
-       1) Di Vercel (publik/online) -> aktifkan `supabase` (lihat SUPABASE_SETUP.md)
-       2) Di komputer lokal (XAMPP) -> gunakan `backend/api.php` + MySQL
-       3) Tanpa keduanya -> otomatis memakai penyimpanan lokal browser
-     mode: "auto" | "supabase" | "xampp" | "local"
-     ------------------------------------------------------------------------ */
-  /* ------------------------------------------------------------------------
-     8. DATABASE — FIREBASE CLOUD FIRESTORE (Satu-satunya database)
-     Isi projectId & apiKey dari Firebase Console -> Project Settings.
-     Jangan lupa publish firestore.rules di tab Firestore -> Rules.
+     8. DATABASE — FIREBASE CLOUD FIRESTORE (Buku Tamu, Kunjungan, Online & Like)
+     - Tanpa konfigurasi Firebase, komentar tetap berjalan lokal di browser.
+     - Untuk mengaktifkan Buku Tamu ONLINE (semua pengunjung melihat pesan
+       yang sama), isi projectId & apiKey dari Firebase Console -> Project Settings,
+       ubah enabled menjadi true, lalu publish isi file firestore.rules.
+     - Panduan lengkap langkah demi langkah ada di file: FIREBASE_SETUP.md
      ------------------------------------------------------------------------ */
   firebase: {
     enabled: false, // Ubah ke true setelah mengisi projectId & apiKey di bawah

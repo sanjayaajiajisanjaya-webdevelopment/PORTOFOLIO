@@ -110,7 +110,7 @@
   const landmarks = [
     // Row 1 — North
     { id: "about", label: "ABOUT ME", prompt: "Baca About Me", x: 520, y: 400, w: 174, h: 120, doorX: 520, doorY: 484, color: "#e07a5f" },
-    { id: "music", label: "JUKEBOX", prompt: "Musik & YouTube Full", x: 1500, y: 340, w: 158, h: 112, doorX: 1500, doorY: 422, color: "#ff8fab" },
+    { id: "music", label: "JUKEBOX", prompt: "Musik & Lirik Penuh", x: 1500, y: 340, w: 158, h: 112, doorX: 1500, doorY: 422, color: "#ff8fab" },
     { id: "funfact", label: "FUN FACT", prompt: "Fun Fact & Kontak", x: 2480, y: 400, w: 192, h: 128, doorX: 2480, doorY: 488, color: "#52b788" },
 
     // Row 2 — Upper Mid (NEW UNIQUE PLACES!)
@@ -554,7 +554,7 @@
 
   /* ===================== AUDIO HUD SYNC ===================== */
   audio.onChange((st) => {
-    miniTrackTitle.textContent = (st.track && st.track.title) || "Epidemic Sound";
+    miniTrackTitle.textContent = (st.track && st.track.title) || "Cari Musik & Lirik";
     miniDiscIcon.innerHTML = ic("music", 14);
     miniDiscBtn.classList.toggle("spinning", st.isPlaying);
     miniPlayBtn.innerHTML = st.isPlaying ? ic("pause", 13) : ic("play", 13);
